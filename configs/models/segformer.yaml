@@ -17,6 +17,17 @@ model:
   architecture:
     variant: mit-b0
     upsample_logits: true
+  training:
+    optimizer: AdamW
+    learning_rate: 0.00006
+    weight_decay: 0.01
+    lr_schedule: poly
+    poly_power: 1.0
+    epochs: 160
+    steps_per_epoch: 250
+    batch_size: 16
+    gradient_accumulation: 1
+    positive_patch_probability: 0.8
   checkpointing:
     root: checkpoints/stage1/segformer
     monitor: val/dice

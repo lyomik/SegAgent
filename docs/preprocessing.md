@@ -15,15 +15,7 @@
 
 ## 第一版固定政策
 
-- 只納入切片厚度不超過 2.5 mm、切片連續且間距一致的 CT series。
-- 只將直徑至少 3 mm，且獲至少三位放射科醫師接受的結節列為目標。
-- 同一結節的遮罩採 50% 體素共識；另外保留各結節的實例遮罩，語意分割標籤則取所有合格結節的聯集。
-- 結節先依輪廓最短距離聚類；若相鄰結節形成超過四份標註的連通群，改用受限單連結聚類，保證同一位醫師在一個結節群中最多只有一份標註。
-- 影像統一為 RAS、1 mm 等向性間距，HU 截切為 `[-1000, 400]`，再固定縮放至 `[0, 1]`。
-- 訓練可使用真實標註抽取正樣本分塊；驗證與測試必須對完整 CT 進行滑動視窗推論，不得使用真實標註定位 ROI。
-- 評估前將預測結果還原至標準資料的原始幾何，並以毫米計算 HD95。
-
-這項納入政策與 LUNA16 的主要資料條件一致，方便後續與公開研究比較；實際納入案例數仍以本專案品質檢查報告為準。
+納入條件、標註、切分與共用影像的數值以 [前處理規格](Stage1/Preprocess_Spec.md) 第 5 節為準。這項納入政策與 LUNA16 的主要資料條件一致，方便後續與公開研究比較；實際納入案例數仍以本專案品質檢查報告為準。
 
 2026-10-18 的完整幾何稽核確認：1,018 個 CT series 中有 888 個通過上述條件，對應 887 位病人。其餘 130 個 series 因切片厚度超標、切片位置重複或間距不連續而排除。完整紀錄位於 `experiments/stage1/data_audit/20261018-data-audit-v1/`。
 
@@ -46,32 +38,6 @@ PYTHONPATH=src python scripts/preprocess.py
 
 2026-10-19 的跨切分冒煙測試共處理 7 例：train 3、validation 2、test 2，包含 4 例陽性及 3 例空標註。所有輸出皆為 RAS、1 mm 等向性、影像值域 `[0, 1]`，且影像與標籤幾何一致。
 
-## 評估指標政策
+## 評估與實驗紀錄
 
-`scripts/evaluate.py` 由 NIfTI 預測與標籤計算 Dice、Sensitivity、HD95（mm）、Precision 與 Specificity，並輸出逐案例 CSV 與彙總 JSON。預測與標註都為空時，Dice、Sensitivity、Precision 設為 1，HD95 設為 0；只有其中一者為空時 Dice 設為 0、HD95 設為無限大，彙總時另外計數而不納入有限值平均。
-
-## 實驗紀錄
-
-資料稽核記錄存放於：
-
-```text
-experiments/stage1/data_audit/<run_id>/
-├── run.json
-├── logs/
-├── reports/
-└── artifacts/
-```
-
-前處理規劃與試跑記錄存放於：
-
-```text
-experiments/stage1/preprocessing/<run_id>/
-├── run.json
-├── logs/
-├── reports/
-└── artifacts/
-```
-
-資料建構及評估分別存放於 `experiments/stage1/dataset_preparation/<run_id>/` 與 `experiments/stage1/evaluation/<run_id>/`，結構相同。
-
-每次重跑必須使用新的 `run_id`，並保存資料設定快照、Git commit、輸入資料摘要、排除清單與品質檢查結果，不得覆寫既有紀錄。
+全體積評估的空標註政策見 [Evaluation.md](Stage1/Evaluation.md)。資料稽核、資料建構、前處理與評估的目錄契約，以及每次 run 的狀態，見 [experiments.md](experiments.md)。每次重跑必須使用新的 `run_id`，並保存資料設定快照、Git commit、輸入資料摘要、排除清單與品質檢查結果，不得覆寫既有紀錄。

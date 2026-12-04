@@ -1,0 +1,30 @@
+experts:
+  - id: 0
+    name: baseline
+    model: segformer
+    attention_config: null
+    checkpoint: checkpoints/stage1/segformer/20261031-segformer-formal-seed42-v2/best.pt
+    seed: 42
+  - id: 1
+    name: se
+    model: segformer
+    attention_config: configs/attention/se.yaml
+    checkpoint: checkpoints/stage2/segformer_se/20261101-segformer-se-formal-seed42/best.pt
+    seed: 42
+  - id: 2
+    name: eca
+    model: segformer
+    attention_config: configs/attention/eca.yaml
+    checkpoint: checkpoints/stage2/segformer_eca/20261101-segformer-eca-formal-seed42/best.pt
+    seed: 42
+  - id: 3
+    name: ca
+    model: segformer
+    attention_config: configs/attention/ca.yaml
+    checkpoint: checkpoints/stage2/segformer_ca/20261101-segformer-ca-formal-seed42/best.pt
+    seed: 42
+selection:
+  dataset: validation
+  status: locked
+  rationale: experiments/stage2/evaluation/20261101-attention-round1-v1/complementarity/complementarity_report.md
+  stability_verification: experiments/stage2/evaluation/20261102-attention-replication-v1/stability_summary.md

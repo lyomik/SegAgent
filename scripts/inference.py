@@ -32,11 +32,20 @@ def _prediction_path(output_dir: Path, case_id: str) -> Path:
     return output_dir / "predictions" / f"{case_id}.nii.gz"
 
 
-def _atomic_save_nifti(array: np.ndarray, source: nib.spatialimages.SpatialImage, path: Path) -> None:
+def _probability_path(output_dir: Path, case_id: str) -> Path:
+    return output_dir / "probabilities" / f"{case_id}.nii.gz"
+
+
+def _atomic_save_nifti(
+    array: np.ndarray,
+    source: nib.spatialimages.SpatialImage,
+    path: Path,
+    dtype: np.dtype[Any] = np.dtype(np.uint8),
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp.nii.gz")
-    image = nib.Nifti1Image(array.astype(np.uint8), source.affine, source.header)
-    image.set_data_dtype(np.uint8)
+    image = nib.Nifti1Image(array.astype(dtype), source.affine, source.header)
+    image.set_data_dtype(dtype)
     nib.save(image, temporary)
     temporary.replace(path)
 
@@ -53,7 +62,8 @@ def infer_3d(
     device: torch.device,
     overlap: float,
     sw_batch_size: int = 1,
-) -> np.ndarray:
+    return_probability: bool = False,
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     tensor = torch.from_numpy(np.asarray(image, dtype=np.float32).copy())[None, None].to(device)
     with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
         output = sliding_window_inference(
@@ -64,7 +74,12 @@ def infer_3d(
             overlap=overlap,
             mode="gaussian",
         )
-    return _logits(output).argmax(dim=1)[0].byte().cpu().numpy()
+    logits = _logits(output)
+    prediction = logits.argmax(dim=1)[0].byte().cpu().numpy()
+    if not return_probability:
+        return prediction
+    probability = torch.softmax(logits.float(), dim=1)[0, 1].cpu().numpy()
+    return prediction, probability
 
 
 @torch.inference_mode()
@@ -73,17 +88,23 @@ def infer_2d(
     image: np.ndarray,
     device: torch.device,
     batch_size: int,
-) -> np.ndarray:
+    return_probability: bool = False,
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     # NIfTI arrays use (x, y, z); SegFormer treats each z plane independently.
     prediction = np.zeros(image.shape, dtype=np.uint8)
+    probability = np.zeros(image.shape, dtype=np.float32) if return_probability else None
     for start in range(0, image.shape[2], batch_size):
         stop = min(start + batch_size, image.shape[2])
         batch = np.moveaxis(np.asarray(image[:, :, start:stop], dtype=np.float32), 2, 0)
         tensor = torch.from_numpy(batch.copy())[:, None].to(device)
         with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
-            labels = _logits(model(tensor)).argmax(dim=1).byte().cpu().numpy()
+            logits = _logits(model(tensor))
+            labels = logits.argmax(dim=1).byte().cpu().numpy()
         prediction[:, :, start:stop] = np.moveaxis(labels, 0, 2)
-    return prediction
+        if probability is not None:
+            foreground = torch.softmax(logits.float(), dim=1)[:, 1].cpu().numpy()
+            probability[:, :, start:stop] = np.moveaxis(foreground, 0, 2)
+    return (prediction, probability) if probability is not None else prediction
 
 
 def _completed_prediction(path: Path, source: nib.spatialimages.SpatialImage) -> bool:
@@ -98,7 +119,7 @@ def _completed_prediction(path: Path, source: nib.spatialimages.SpatialImage) ->
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", required=True, choices=("mednext", "segformer", "swin_unetr", "unetr"))
+    parser.add_argument("--model", required=True, choices=("segresnet", "segformer", "swin_unetr", "pvtformer"))
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--split", choices=("train", "validation", "test"), default="validation")
@@ -108,6 +129,11 @@ def main() -> int:
     parser.add_argument("--sw-batch-size", type=int, default=1)
     parser.add_argument("--slice-batch-size", type=int, default=4)
     parser.add_argument("--case-limit", type=int)
+    parser.add_argument(
+        "--save-probabilities",
+        action="store_true",
+        help="Save foreground softmax probabilities as float32 NIfTI volumes.",
+    )
     parser.add_argument("--attention-config", type=Path)
     args = parser.parse_args()
 
@@ -149,7 +175,16 @@ def main() -> int:
     for index, case in enumerate(cases, start=1):
         source = nib.load(str(case.image))
         destination = _prediction_path(args.output, case.case_id)
-        if case.case_id in timings and _completed_prediction(destination, source):
+        probability_destination = _probability_path(args.output, case.case_id)
+        probability_complete = (
+            not args.save_probabilities
+            or _completed_prediction(probability_destination, source)
+        )
+        if (
+            case.case_id in timings
+            and _completed_prediction(destination, source)
+            and probability_complete
+        ):
             print(json.dumps({"case": case.case_id, "status": "skipped", "progress": f"{index}/{len(cases)}"}), flush=True)
             continue
 
@@ -159,16 +194,27 @@ def main() -> int:
             torch.cuda.synchronize(device)
         started = time.perf_counter()
         if int(spec.model["spatial_dims"]) == 3:
-            prediction = infer_3d(
+            result = infer_3d(
                 model,
                 image,
                 tuple(spec.model["patch_size"]),
                 device,
                 args.overlap,
                 args.sw_batch_size,
+                args.save_probabilities,
             )
         else:
-            prediction = infer_2d(model, image, device, args.slice_batch_size)
+            result = infer_2d(
+                model,
+                image,
+                device,
+                args.slice_batch_size,
+                args.save_probabilities,
+            )
+        if args.save_probabilities:
+            prediction, probability = result
+        else:
+            prediction = result
         if device.type == "cuda":
             torch.cuda.synchronize(device)
             case_peak = int(torch.cuda.max_memory_allocated(device))
@@ -177,6 +223,13 @@ def main() -> int:
             case_peak = 0
         elapsed = time.perf_counter() - started
         _atomic_save_nifti(prediction, source, destination)
+        if args.save_probabilities:
+            _atomic_save_nifti(
+                probability,
+                source,
+                probability_destination,
+                np.dtype(np.float32),
+            )
         row = {
             "case_id": case.case_id,
             "seconds": elapsed,
@@ -212,6 +265,8 @@ def main() -> int:
         "overlap": args.overlap if int(spec.model["spatial_dims"]) == 3 else None,
         "sw_batch_size": args.sw_batch_size if int(spec.model["spatial_dims"]) == 3 else None,
         "slice_batch_size": args.slice_batch_size if int(spec.model["spatial_dims"]) == 2 else None,
+        "probabilities_saved": args.save_probabilities,
+        "probability_definition": "foreground_softmax_channel_1" if args.save_probabilities else None,
     }
     (args.output / "inference.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(metadata, indent=2), flush=True)

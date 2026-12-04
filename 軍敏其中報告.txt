@@ -1,0 +1,128 @@
+模擬投稿：IEEE ISBI 2027 一頁海報摘要
+撰寫日期：2026-11-14
+成品：
+- 摘要 PDF：submissions/isbi2027/ISBI2027_abstract.pdf
+- 海報 PDF：submissions/isbi2027/ISBI2027_poster.pdf（A0 橫式）
+投稿軌：One-page abstract（只排海報，不進 IEEE Xplore）
+會議：2027-05-25～05-28，瑞士洛桑 SwissTech Convention Center
+摘要截止：2027-02-01 23:59（美東時間）
+通知：2027-02-15
+格式依據：ISBI 一頁摘要須全部落在一頁、雙欄、英文；須含倫理合規與利益衝突聲明。
+官方頁：https://biomedicalimaging.org/2027/
+
+本檔是課程模擬稿，不是已上傳的投稿。
+
+數字邊界
+- 層級一、層級二與四個專家的 Dice、Sensitivity、HD95、Precision、Specificity、審查例數，來自驗證集實測（133 例，其中 90 例非空）。
+- 層級三沒有獨立實驗紀錄。本模擬把「做完的層級三」定義成層級二消融之後已經能鎖定的政策：最終遮罩一律採用層級一加權平均；高分歧時不再改選 SE；v1 已標記的 35 例維持審查。因此代理的分割分數等於加權平均，不另編一組較高的 Dice。
+- 「七候選事後上限」0.2854 是由層級一個案表算出的上限：每個非空案例在七個現成候選裡取最高 Dice 再平均。它使用了真實標註，代理在推論時不能做這件事。
+- 權重與規則閾值都在同一份驗證集上決定，所以上面的分數是驗證集鎖定結果。測試集仍留著，本稿沒有測試集數字。
+- 全體積 HD95 約 177 mm，代表許多結節仍整顆沒被定位到。摘要裡保留這個數字。
+
+一、英文一頁摘要（投稿正文）
+
+Title
+Locked Fusion of Two Attention-Specialized SegFormers for Lung Nodule Segmentation, with Case-Level Review
+
+Authors
+[姓名、單位、通訊作者信箱待補。ISBI 一頁摘要為單盲，作者資訊放在首頁。]
+
+Introductory paragraph
+Lung-nodule segmentation on full CT volumes is unstable across attention designs: a module that raises overlap can lower sensitivity, and the reverse also occurs. We trained four axial-slice SegFormer MiT-B0 experts on LIDC-IDRI under one patient-level protocol, fused them with validation-locked rules, and closed the study with a case-level agent that may only select an existing candidate or request review. The locked system is a weighted probability mean of the squeeze-and-excitation (SE) and efficient channel attention (ECA) experts. On 90 nonempty validation volumes its Dice is 0.2733, against 0.2344 for the best single expert. A rule cascade that rewrites the mask under expert disagreement does not improve Dice. The agent therefore keeps the fused mask and flags 35 of 133 validation cases for review.
+
+1. Purpose
+The purpose is to test whether complementary attention experts improve full-volume nodule segmentation beyond the best expert, and whether a case-level rule or agent should replace that fusion.
+
+2. Materials and methods
+We used the public LIDC-IDRI CT collection. A nodule entered the positive class only when its diameter was at least 3 mm and at least three radiologists accepted it. Contours were merged by 50% voxel consensus. Scans were oriented to RAS, resampled to 1 mm isotropic spacing, and clipped to −1000 to 400 HU. The split is by patient, stratified by nodule presence and nodule count, with seed 42. Thresholds, weights, and the agent policy were fixed on the training and validation data. The test split was not used for the numbers below.
+
+The backbone is SegFormer MiT-B0, applied to axial slices and assembled back into the volume. Attention sits on the four encoder-stage outputs. The panel is the baseline, SE, ECA, and coordinate attention (CA). Level 1 compares hard voting, the mean of the four probability maps, and a weighted mean. Weights lie on a simplex with step 0.25 and are chosen by nonempty Dice, then sensitivity, then lower finite HD95. Level 2 computes lesion confidence, volume, connected-component counts, and mean pairwise Dice, then applies a fixed cascade. Level 3 is an agent that reads those outputs and must return one existing source, a confidence value, review_required, and reason codes. It cannot see the reference mask and cannot edit network weights. After the Level-2 ablation, the locked agent always returns the Level-1 weighted mask. It still sets review_required on the cases flagged by the v1 cascade, and it does not replace the fusion with SE when the experts disagree.
+
+3. Results
+The validation split has 133 volumes, 90 of them nonempty. Nonempty Dice is 0.1713 (baseline), 0.2344 (SE), 0.2091 (ECA), and 0.1533 (CA). Hard voting and the unweighted probability mean both reach 0.2454. The selected weighted mean uses weights 0, 0.5, 0.5, and 0 for baseline, SE, ECA, and CA. It reaches Dice 0.2733, sensitivity 0.4437, precision 0.2398, and HD95 177.20 mm. The same three size strata (30 volumes each) score 0.0708, 0.2568, and 0.4922. The v1 rules score Dice 0.2703 and flag 35 cases. Removing only the high-disagreement rewrite returns Dice to 0.2732, so that rewrite is not kept. A retrospective oracle that, with the reference mask, picks the best of the seven candidates on each nonempty volume reaches Dice 0.2854. The weighted mean is uniquely best on 51 of the 90 nonempty volumes. The remaining gap is small relative to the gain over SE (0.0389 Dice).
+
+4. Conclusion
+Under this full-volume protocol, the useful complementarity is between SE and ECA, and a locked two-expert weighted mean captures it. The completed case-level agent adds an auditable review list of 35 volumes. It does not raise Dice. HD95 remains large because many nodules are still missed outright, especially small ones. A single held-out test evaluation is the next measurement; the policy above is already frozen.
+
+Compliance with ethical standards
+LIDC-IDRI is a public, de-identified collection distributed for research. This study recruited no new participants and collected no new images. No institutional review was required beyond the terms of that public release.
+
+Conflict of interest
+The authors declare that they have no conflict of interest.
+
+References
+[1] S. G. Armato III et al., “The Lung Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): a completed reference database of lung nodules on CT scans,” Medical Physics, 38(2):915–931, 2011.
+[2] E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, “SegFormer: simple and efficient design for semantic segmentation with transformers,” Advances in Neural Information Processing Systems, 2021.
+[3] J. Hu, L. Shen, and G. Sun, “Squeeze-and-excitation networks,” in Proc. CVPR, 2018.
+[4] Q. Wang, B. Wu, P. Zhu, P. Li, W. Zuo, and Q. Hu, “ECA-Net: efficient channel attention for deep convolutional neural networks,” in Proc. CVPR, 2020.
+[5] Q. Hou, D. Zhou, and J. Feng, “Coordinate attention for efficient mobile network design,” in Proc. CVPR, 2021.
+
+二、海報（ISBI 現場海報，英文，A0 橫式 1189 × 841 mm）
+
+閱讀距離約 1 公尺。主標題約 72 pt，區塊標題約 40 pt，內文約 28 pt，表內數字約 24 pt。深色字、白底，一張流程圖加一張結果表，不要再加裝飾圖。
+
+頁首
+Locked Fusion of Two Attention-Specialized SegFormers for Lung Nodule Segmentation, with Case-Level Review
+IEEE ISBI 2027, Lausanne · one-page poster track
+[作者、單位]
+QR：放本頁摘要 PDF。沒有網頁就不要印空的 QR。
+
+左欄 1　Question
+Do attention-specialized experts, and a case-level agent over them, improve full-volume lung-nodule segmentation beyond the best single model?
+
+左欄 2　Protocol
+- LIDC-IDRI; patient-level split; validation reported here (133 volumes, 90 nonempty)
+- Nodules ≥ 3 mm accepted by ≥ 3 readers; 50% voxel consensus
+- 1 mm isotropic, HU window [−1000, 400]
+- Axial SegFormer MiT-B0; attention on four encoder stages
+- Experts: baseline, SE, ECA, CA
+- Test split held out and unused
+
+中欄　Pipeline
+四個專家機率圖
+→ Level 1：硬投票／機率平均／加權平均
+→ Level 2：信心、體積、連通區塊、成對 Dice 的固定規則
+→ Level 3 agent：只能選既有候選，或要求審查；看不到標註
+鎖定輸出：SE 與 ECA 機率各 0.5 的加權平均
+審查：沿用 v1 標記的 35 例，但不改寫遮罩
+
+右欄　Locked result（非空 90 例）
+方法                Dice    Sens.   HD95
+Baseline            0.171   0.448   201 mm
+SE                  0.234   0.399   185 mm
+ECA                 0.209   0.495   189 mm
+CA                  0.153   0.573   195 mm
+Hard vote / mean    0.245   0.482   184 mm
+Weighted SE+ECA     0.273   0.444   177 mm
+Rules v1（改寫遮罩） 0.270   0.445   177 mm
+七候選事後上限       0.285   —       —
+
+海報上的整數版用三位小數即可。正文摘要維持四位，與實驗表一致。
+Weighted SE+ECA 那一列用色塊標成最終系統。
+Rules v1 標成「未採用」。
+事後上限標成 “oracle, uses the reference mask; not an inference result”。
+
+下左　Where the gain sits
+Nonempty Dice by nodule size, weighted fusion, 30 volumes each:
+small 0.071 · medium 0.257 · large 0.492
+The fusion helps all three strata. Small nodules remain the failure mode.
+
+下中　What the agent is allowed to do
+Input: four probability maps, three fusion masks, rule triggers.
+Output: selected_source, confidence, review_required, reason_codes.
+Locked decision: selected_source = level_1 for every case.
+review_required = true for the 35 volumes flagged by the v1 cascade.
+The high-disagreement branch had rewritten those masks to SE and cost Dice (0.2703 vs 0.2733). The agent does not take that branch.
+
+下右　Take-home
+1. SE + ECA at equal weight is the segmentation system. Dice 0.2733 vs 0.2344 for SE alone.
+2. The agent’s completed job is review, not a higher Dice.
+3. Even a label-using oracle over seven candidates reaches only 0.2854, and the locked fusion is already the best candidate on 51/90 nonempty volumes.
+4. HD95 of 177 mm means localization still fails on a large share of nodules.
+
+頁尾一行
+Validation-locked weights and thresholds. Not a test-set result. No new patients; LIDC-IDRI public release. No conflict of interest.
+
+三、口頭 60 秒（站在海報旁）
+
+我們在同一套 LIDC-IDRI 病人切分上訓練四個 SegFormer，差別只在注意力。SE 的 Dice 最高，CA 的敏感度最高。四個專家做固定融合之後，SE 與 ECA 各一半的加權平均把非空 Dice 從 0.234 拉到 0.273。規則若在專家不一致時改採 SE，分數會掉回 0.270，所以這條改寫關掉。代理做完之後不負責再調分數，只把原先 35 例審查標記留下，遮罩仍是加權平均。就算事後拿標註在七個候選裡挑最好，也只有 0.285，而且 90 例裡有 51 例本來就是加權平均最好。小結節 Dice 仍只有 0.071，HD95 177 mm，這是全體積評估，不是結節小塊上的分數。測試集還沒用。

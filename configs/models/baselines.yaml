@@ -12,8 +12,8 @@ baselines:
   - name: nnunet
     config: configs/models/nnunet.yaml
     enabled: true
-  - name: mednext
-    config: configs/models/mednext.yaml
+  - name: segresnet
+    config: configs/models/segresnet.yaml
     enabled: true
   - name: segformer
     config: configs/models/segformer.yaml
@@ -21,6 +21,6 @@ baselines:
   - name: swin_unetr
     config: configs/models/swin_unetr.yaml
     enabled: true
-  - name: unetr
-    config: configs/models/unetr.yaml
+  - name: pvtformer
+    config: configs/models/pvtformer.yaml
     enabled: true

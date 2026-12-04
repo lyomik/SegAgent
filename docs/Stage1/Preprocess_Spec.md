@@ -70,10 +70,10 @@
           ▼
       模型轉接器
    ├── nnU-Net
-   ├── MedNeXt
+   ├── SegResNet
    ├── SegFormer
    ├── Swin-UNETR
-   └── UNETR
+   └── PVTFormer
 ```
 
 ## 4. 核心原則

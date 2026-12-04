@@ -16,7 +16,7 @@ model:
   architecture:
     dataset_id: 501
     configuration: 3d_fullres
-    trainer: nnUNetTrainer_100epochs
+    trainer: nnUNetTrainer
     plans: nnUNetPlans
     folds: [0]
   checkpointing:

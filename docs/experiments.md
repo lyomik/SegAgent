@@ -1,7 +1,8 @@
 # 實驗管理
 
 納入版本控制的實驗定義存放於 `configs/experiments/`。產生的日誌、預測、
-表格與圖形存放於 `experiments/`，且不納入 Git。
+表格與圖形存放於 `experiments/`，且不納入 Git。比較用的指標表寫在
+`docs/results/`，不寫進階段計畫。
 
 第一階段每次實驗以 `experiments/stage1/<model>/<run_id>/` 保存鎖定的設定快照
 與輸出；模型參數則分開存放於 `checkpoints/stage1/<model>/<run_id>/`。使用
@@ -29,12 +30,19 @@
 | `20261019-runtime-gate-v1` | 模型環境檢查 | 阻塞 | 缺訓練依賴與資料相依參數；尚未執行模型 forward |
 | `20261026-model-smoke-v3` | 五模型冒煙測試 | 完成 | 5/5 通過真實陽性 patch 的 forward、loss、backward 與 optimizer step |
 | `20261026-mednext-development-v1` | MedNeXt 訓練迴圈 | 完成 | 使用 7 例 smoke 資料驗證訓練、驗證與 checkpoint 流程；不納入正式比較 |
-| `20261026-stage1-all-baselines-v1` | 五模型正式訓練佇列 | 已排程 | 完整前處理後依序執行四個共用 trainer 模型與 nnU-Net v2 外部流程 |
+| `20261026-stage1-all-baselines-v1` | 五模型正式訓練佇列 | 已完成舊配方 | 2026-10-31 全體積評估；當時第五個模型是 UNETR |
+| `20261031-stage1-validation-v1` | 第一階段驗證 | 已彙總 | 2026-11-18 改寫總表：只排名已完成新配方的 SegFormer 與 PVTFormer |
+| `20261111-segformer-recipe-seed42` | SegFormer 新配方 | 完成 | 非空 Dice 0.2752；評估目錄 `20261114-segformer-primary-v1` |
+| `20261114-segformer-primary-v1` | 注意力與融合主線 | 完成 | SE、ECA、CA 重跑；層級一加權平均非空 Dice 0.3128；層級二 v1 為 0.2997 |
+| `20261116-pvtformer-recipe-seed42` | PVTFormer 新配方 | 完成 | 非空 Dice 0.1545；評估於 2026-11-17 |
+| `20261116-nnunet-pvtformer-v1` | nnU-Net 續跑 | 完成 | 2026-11-19 02:36 跑完 1000 epochs；尚無本專案全體積評估 |
+| `20261119-swin_unetr-recipe-seed42` | Swin-UNETR 新配方 | 完成 | 250 epochs，2026-11-20 22:47；尚無全體積評估 |
+| `20261123-segresnet-recipe-seed42` | SegResNet 正式配方 | 已排程 | 2026-11-23 05:52（UTC+8）開始。250 epochs、64³、batch 2 |
 
 ## 模型冒煙測試
 
 2026-10-26 已在專案 `.venv`（Python 3.12.15、PyTorch 2.14.1、CUDA 13.0）通過
-runtime strict gate。五個 baseline 均以預處理後的陽性案例完成一次真實資料最佳化步驟，
+嚴格執行環境檢查。當時的五個基準模型均以預處理後的陽性案例完成一次真實資料最佳化步驟，
 並驗證輸入、兩類 logits、標籤尺寸、有限輸出與有限梯度。可重跑命令如下：
 
 ```bash
@@ -42,6 +50,6 @@ runtime strict gate。五個 baseline 均以預處理後的陽性案例完成一
 .venv/bin/python scripts/smoke_test_models.py
 ```
 
-nnU-Net 的 smoke 使用其相依套件所提供的網路元件建立 compact 3D PlainConvUNet，並
+nnU-Net 的冒煙測試使用其相依套件所提供的網路元件建立精簡 3D PlainConvUNet，並
 驗證 `nnUNetv2_train 501 3d_fullres 0` 命令可解析。這不取代 Dataset501 的正式匯出、
-fingerprint extraction 與 experiment planning；三項仍是正式訓練前置作業。
+特徵擷取與實驗規劃；三項仍是正式訓練前置作業。Dataset501 的正式訓練已在 2026-10-31 之後進行。

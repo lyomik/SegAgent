@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from segagent.data.dataset import load_manifest
-from segagent.models.registry import PROJECT_ROOT
+from segagent.models.registry import PROJECT_ROOT, get_baseline
 
-IN_PROCESS_MODELS = ("mednext", "segformer", "swin_unetr", "unetr")
+IN_PROCESS_MODELS = ("segresnet", "segformer", "swin_unetr", "pvtformer")
 DEFAULT_MANIFEST = PROJECT_ROOT / "data/processed/metadata/cases.json"
 DEFAULT_BUILD_SUMMARY = PROJECT_ROOT / "data/canonical/metadata/build_summary.json"
 
@@ -64,29 +64,35 @@ def run_nnunet(python: str, logs: Path, state: dict[str, Any], state_path: Path)
             "nnUNet_compile": "false",
         }
     )
-    export_status = run_logged(
-        [python, "scripts/export_nnunet.py"], logs / "nnunet-export.log", env
-    )
-    if export_status != 0:
-        return export_status
-    plan_status = run_logged(
-        [
-            str(Path(python).with_name("nnUNetv2_plan_and_preprocess")),
-            "-d",
-            "501",
-            "-c",
-            "3d_fullres",
-            "--verify_dataset_integrity",
-        ],
-        logs / "nnunet-plan-and-preprocess.log",
-        env,
-    )
-    if plan_status != 0:
-        return plan_status
+    dataset_json = raw_root / "Dataset501_LIDC_IDRI/dataset.json"
+    if not dataset_json.is_file():
+        export_status = run_logged(
+            [python, "scripts/export_nnunet.py"], logs / "nnunet-export.log", env
+        )
+        if export_status != 0:
+            return export_status
+    plans = preprocessed_root / "Dataset501_LIDC_IDRI/nnUNetPlans.json"
+    if not plans.is_file():
+        plan_status = run_logged(
+            [
+                str(Path(python).with_name("nnUNetv2_plan_and_preprocess")),
+                "-d",
+                "501",
+                "-c",
+                "3d_fullres",
+                "--verify_dataset_integrity",
+            ],
+            logs / "nnunet-plan-and-preprocess.log",
+            env,
+        )
+        if plan_status != 0:
+            return plan_status
     source_split = raw_root / "Dataset501_LIDC_IDRI/splits_final.json"
     target_split = preprocessed_root / "Dataset501_LIDC_IDRI/splits_final.json"
     shutil.copy2(source_split, target_split)
+    trainer = str(get_baseline("nnunet").model["architecture"]["trainer"])
     state["models"]["nnunet"]["phase"] = "training"
+    state["models"]["nnunet"]["trainer"] = trainer
     save_state(state_path, state)
     return run_logged(
         [
@@ -95,7 +101,7 @@ def run_nnunet(python: str, logs: Path, state: dict[str, Any], state_path: Path)
             "3d_fullres",
             "0",
             "-tr",
-            "nnUNetTrainer_100epochs",
+            trainer,
             "-p",
             "nnUNetPlans",
             "--npz",
@@ -108,7 +114,7 @@ def run_nnunet(python: str, logs: Path, state: dict[str, Any], state_path: Path)
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--queue-id", default="20261026-stage1-all-baselines-v1")
+    parser.add_argument("--queue-id", default="20261111-stage1-recipes-v1")
     args = parser.parse_args()
 
     case_count = verify_complete_dataset(args.manifest.resolve())
@@ -135,7 +141,7 @@ def main() -> int:
         if name == "nnunet":
             return_code = run_nnunet(python, logs, state, state_path)
         else:
-            run_id = f"20261026-{name}-formal-seed42"
+            run_id = f"20261111-{name}-recipe-seed42"
             state["models"][name]["run_id"] = run_id
             save_state(state_path, state)
             return_code = run_logged(

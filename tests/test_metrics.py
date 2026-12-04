@@ -2,7 +2,7 @@ import math
 
 import numpy as np
 
-from segagent.evaluation.metrics import binary_segmentation_metrics, hd95
+from segagent.evaluation.metrics import asd, binary_segmentation_metrics, hd95
 
 
 def test_perfect_and_empty_metrics() -> None:
@@ -15,6 +15,7 @@ def test_perfect_and_empty_metrics() -> None:
     assert perfect.sensitivity == 1.0
     assert perfect.precision == 1.0
     assert perfect.hd95_mm == 0.0
+    assert asd(mask, mask, spacing=(1.0, 1.0, 1.0)) == 0.0
     assert empty.dice == 1.0
     assert empty.sensitivity == 1.0
     assert empty.precision == 1.0
@@ -30,6 +31,7 @@ def test_one_empty_mask_policy() -> None:
     assert result.sensitivity == 0.0
     assert result.precision == 0.0
     assert math.isinf(result.hd95_mm)
+    assert math.isinf(asd(np.zeros_like(target), target, spacing=(1.0, 1.0, 1.0)))
 
 
 def test_hd95_uses_physical_spacing() -> None:
@@ -39,3 +41,4 @@ def test_hd95_uses_physical_spacing() -> None:
     right[1, 1, 1] = True
 
     assert hd95(left, right, spacing=(2.5, 1.0, 1.0)) == 2.5
+    assert asd(left, right, spacing=(2.5, 1.0, 1.0)) == 2.5

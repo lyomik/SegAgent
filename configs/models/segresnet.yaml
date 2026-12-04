@@ -1,0 +1,35 @@
+model:
+  name: segresnet
+  display_name: SegResNet
+  family: residual_cnn
+  backend: monai
+  adapter: segagent.models.segresnet.adapter
+  spatial_dims: 3
+  in_channels: 1
+  out_channels: 2
+  patch_size: [64, 64, 64]
+  batch_size: 2
+  mixed_precision: true
+  initialization:
+    strategy: scratch
+    checkpoint: null
+  architecture:
+    init_filters: 32
+    blocks_down: [1, 2, 2, 4]
+    blocks_up: [1, 1, 1]
+    dropout_prob: null
+  training:
+    optimizer: AdamW
+    learning_rate: 0.0001
+    weight_decay: 0.00001
+    lr_schedule: cosine
+    warmup_epochs: 0
+    epochs: 250
+    steps_per_epoch: 200
+    batch_size: 2
+    gradient_accumulation: 1
+    positive_patch_probability: 0.8
+  checkpointing:
+    root: checkpoints/stage1/segresnet
+    monitor: val/dice
+    mode: max

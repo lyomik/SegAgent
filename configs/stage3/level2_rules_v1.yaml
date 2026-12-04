@@ -1,0 +1,29 @@
+version: v1
+fit_split: validation
+small_component_mm3: 8.0
+thresholds:
+  high_agreement_dice: 0.40793537514692085
+  low_agreement_dice: 0.2918135813636768
+  low_confidence: 0.8564013183116913
+  volume_ratio: 2.5163958114768703
+  min_outlier_mm3: 50.0
+  small_component_count: 167
+priority:
+- all_empty
+- high_agreement
+- high_disagreement
+- volume_or_tiny_exclusion
+- low_confidence
+- default_level1
+level1_method: weighted_mean
+level1_weights:
+- 0.0
+- 0.5
+- 0.5
+- 0.0
+reliability_order:
+- se
+- eca
+- baseline
+- ca
+notes: 閾值由同一驗證集的分布決定；測試集未使用。

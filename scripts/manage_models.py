@@ -18,6 +18,7 @@ from segagent.models.registry import PROJECT_ROOT, BaselineSpec, create_adapter,
 BACKEND_MODULES = {
     "monai": ("torch", "monai"),
     "transformers": ("torch", "transformers"),
+    "timm": ("torch", "timm"),
     "nnunetv2": ("torch", "nnunetv2"),
 }
 

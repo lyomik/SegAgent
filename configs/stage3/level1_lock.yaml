@@ -1,0 +1,47 @@
+split: validation
+cases: 133
+threshold: 0.5
+tie_rule: votes==n/2 use mean probability > 0.5, then expert 1 mask
+tie_priority_expert: 1
+weight_grid_step: 0.25
+selected_weight_candidate: grid_011
+weights:
+- 0.0
+- 0.5
+- 0.5
+- 0.0
+weight_order:
+- baseline
+- se
+- eca
+- ca
+best_level1_method: weighted_mean
+selection_rule: nonempty Dice, then nonempty Sensitivity, then lower finite HD95
+stage2_dice_proportional_weights:
+- 0.22300766975945374
+- 0.30513550045029464
+- 0.2722442512476594
+- 0.1996125785425923
+reproduction_max_abs_dice:
+  expert_0: 0.0
+  expert_1: 0.0
+  expert_2: 0.0
+  expert_3: 0.0
+storage_bytes:
+  expert_probabilities_bytes: 75794824752
+  expert_masks_bytes: 93874753
+  fusion_masks_bytes: 69595458
+inference:
+- expert: expert_0_baseline
+  seconds_per_case: 1.9090347454867402
+  parameter_count: 3714658
+- expert: expert_1_se
+  seconds_per_case: 1.7635218503270509
+  parameter_count: 3727234
+- expert: expert_2_eca
+  seconds_per_case: 1.677831604000167
+  parameter_count: 3714670
+- expert: expert_3_ca
+  seconds_per_case: 1.7700258197824827
+  parameter_count: 3728034
+experts_root: experiments/stage3/experts/20261108-stage3-experts-val-v1

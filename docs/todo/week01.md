@@ -66,7 +66,7 @@
 - 五個模型已使用陽性案例 `LIDC-IDRI-0001_8807a8bd` 完成 forward、輸出契約、有限值、loss、backward 與 optimizer step 檢查；結果位於 `experiments/stage1/model_smoke/20261026-model-smoke-v3/`。
 - nnU-Net smoke 使用 nnU-Net v2 相依套件的 compact 3D PlainConvUNet，並驗證外部訓練命令可解析；正式訓練前仍須匯出 Dataset501 並執行 fingerprint／planning。
 - 2026-10-26：MedNeXt development run 已在 GPU 上啟動並持續保存 `best.pt`／`last.pt`；此 run 明確標記為 7 例資料、`formal_dataset_complete: false`，不納入正式模型比較。
-- 完整建構共納入 886 例，另有 2 例因標註引用所選 CT series 以外的 SOP UID 而留下可追蹤排除紀錄；完整前處理正在執行。
-- 前處理完成後，`20261026-stage1-all-baselines-v1` 會依序訓練 MedNeXt、SegFormer、Swin-UNETR、UNETR 與 nnU-Net v2；任一模型失敗不會阻止後續模型，且每個模型都有獨立日誌與 checkpoint。
-- 仍待完成：全量類別比例及正式訓練。
+- 完整建構共納入 886 例，另有 2 例因標註引用所選 CT series 以外的 SOP UID 而留下可追蹤排除紀錄。全量前處理與後續訓練已經執行。
+- `20261026-stage1-all-baselines-v1` 的舊配方已跑完。2026-11-11 起 UNETR 退出，改為 PVTFormer，並改用各模型自己的訓練配方。2026-11-22 起 MedNeXt 退出，現役三維殘差候選是 SegResNet。現行清單見 [基準模型管理](../model_management.md)，數字見 [第一階段成績](../results/stage1.md)。
+- 本週清單仍有一項未勾：全量類別比例的書面盤點。
 

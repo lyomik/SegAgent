@@ -1,0 +1,36 @@
+model:
+  name: pvtformer
+  display_name: PVTFormer (PVT v2 B3)
+  family: hierarchical_transformer
+  backend: timm
+  adapter: segagent.models.pvtformer.adapter
+  spatial_dims: 2
+  in_channels: 1
+  out_channels: 2
+  patch_size: [256, 256]
+  batch_size: 1
+  mixed_precision: true
+  initialization:
+    strategy: imagenet_encoder
+    checkpoint: checkpoints/pretrained/pvtformer/pvt_v2_b3.pth
+    input_adapter: repeat_grayscale_to_rgb
+  architecture:
+    variant: pvt_v2_b3
+    encoder_stages: 3
+    decoder_channels: 64
+    source: "Jha et al., ISBI 2024, arXiv:2401.09630"
+  training:
+    optimizer: Adam
+    learning_rate: 0.0001
+    weight_decay: 0.0
+    lr_schedule: poly
+    poly_power: 0.9
+    epochs: 250
+    steps_per_epoch: 160
+    batch_size: 8
+    gradient_accumulation: 2
+    positive_patch_probability: 0.8
+  checkpointing:
+    root: checkpoints/stage1/pvtformer
+    monitor: val/dice
+    mode: max

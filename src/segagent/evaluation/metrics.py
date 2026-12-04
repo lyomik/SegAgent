@@ -30,30 +30,60 @@ def _surface(mask: np.ndarray) -> np.ndarray:
     return mask & ~binary_erosion(mask, border_value=0)
 
 
-def hd95(
+def bidirectional_surface_distances(
     prediction: np.ndarray,
     target: np.ndarray,
     spacing: tuple[float, ...],
-) -> float:
+) -> np.ndarray:
+    """Distances from each surface voxel to the other surface, in physical units."""
     prediction = np.asarray(prediction, dtype=bool)
     target = np.asarray(target, dtype=bool)
     if prediction.shape != target.shape:
         raise ValueError("prediction and target must have the same shape")
     if len(spacing) != prediction.ndim:
         raise ValueError("spacing dimensionality must match the masks")
-    if not prediction.any() and not target.any():
-        return 0.0
     if not prediction.any() or not target.any():
-        return float("inf")
+        raise ValueError("surface distances require both masks to be non-empty")
 
     prediction_surface = _surface(prediction)
     target_surface = _surface(target)
     distance_to_target = distance_transform_edt(~target_surface, sampling=spacing)
     distance_to_prediction = distance_transform_edt(~prediction_surface, sampling=spacing)
-    distances = np.concatenate(
+    return np.concatenate(
         (distance_to_target[prediction_surface], distance_to_prediction[target_surface])
     )
-    return float(np.percentile(distances, 95))
+
+
+def _surface_summary(
+    prediction: np.ndarray,
+    target: np.ndarray,
+    spacing: tuple[float, ...],
+    reduce,
+) -> float:
+    prediction = np.asarray(prediction, dtype=bool)
+    target = np.asarray(target, dtype=bool)
+    if not prediction.any() and not target.any():
+        return 0.0
+    if not prediction.any() or not target.any():
+        return float("inf")
+    return float(reduce(bidirectional_surface_distances(prediction, target, spacing)))
+
+
+def hd95(
+    prediction: np.ndarray,
+    target: np.ndarray,
+    spacing: tuple[float, ...],
+) -> float:
+    return _surface_summary(prediction, target, spacing, lambda distances: np.percentile(distances, 95))
+
+
+def asd(
+    prediction: np.ndarray,
+    target: np.ndarray,
+    spacing: tuple[float, ...],
+) -> float:
+    """Average symmetric surface distance in the same units as ``spacing``."""
+    return _surface_summary(prediction, target, spacing, np.mean)
 
 
 def binary_segmentation_metrics(

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五種注意力模組 — SegAgent 第二階段</title>
+<style>
+  :root {
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --paper: #efeae2;
+    --card: #fffdf8;
+    --line: #e4d9c8;
+    --se: #0c6b62;
+    --cbam: #9a4318;
+    --eca: #24643c;
+    --ca: #2a4a86;
+    --mhsa: #7a2944;
+    --shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Segoe UI", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16.5px;
+    line-height: 1.7;
+  }
+  a { color: var(--ca); text-underline-offset: 3px; }
+  .wrap {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 860px);
+    gap: 36px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 36px 24px 88px;
+  }
+  nav {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  nav p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    font-size: 12px;
+  }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav a {
+    display: block;
+    padding: 5px 0 5px 10px;
+    border-left: 2px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  nav a:hover { border-left-color: var(--ink); }
+  header.hero h1 {
+    margin: 0 0 12px;
+    font-size: 40px;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    font-weight: 650;
+  }
+  .kicker {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+  }
+  .lede { margin: 0; font-size: 18px; }
+  .note {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  section {
+    margin-top: 42px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 30px 8px;
+    box-shadow: var(--shadow);
+  }
+  section h2 {
+    margin: 0 0 12px;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  section h3 { margin: 22px 0 8px; font-size: 18px; }
+  p { margin: 0 0 14px; }
+  .mod { border-top: 4px solid var(--line); }
+  .mod.se { border-top-color: var(--se); }
+  .mod.cbam { border-top-color: var(--cbam); }
+  .mod.eca { border-top-color: var(--eca); }
+  .mod.ca { border-top-color: var(--ca); }
+  .mod.mhsa { border-top-color: var(--mhsa); }
+  .tag {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: white;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+  .se .tag { background: var(--se); }
+  .cbam .tag { background: var(--cbam); }
+  .eca .tag { background: var(--eca); }
+  .ca .tag { background: var(--ca); }
+  .mhsa .tag { background: var(--mhsa); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 20px;
+    font-variant-numeric: tabular-nums;
+    font-size: 14.5px;
+  }
+  caption {
+    caption-side: bottom;
+    padding-top: 8px;
+    color: var(--muted);
+    text-align: left;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  th { font-weight: 650; }
+  td.num, th.num { text-align: right; }
+  .formula {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    background: #f6f1e8;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", "Songti TC", serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  code, .path {
+    font-family: "Cascadia Code", "Sarasa Mono TC", "Noto Sans Mono CJK TC", ui-monospace, monospace;
+    font-size: 0.92em;
+  }
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: stretch;
+    margin: 6px 0 18px;
+  }
+  .step {
+    flex: 1 1 120px;
+    min-width: 108px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .step b { display: block; font-size: 14px; }
+  .step span {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    word-break: keep-all;
+  }
+  .arrow {
+    align-self: center;
+    color: var(--muted);
+    font-size: 18px;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 18px;
+    align-items: center;
+  }
+  svg.fig { width: 100%; height: auto; display: block; }
+  .legend { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  ul.plain { margin: 0 0 16px; padding-left: 1.2em; }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; padding: 20px 14px 64px; }
+    nav { position: static; }
+    nav p { margin-bottom: 8px; }
+    nav ol { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav a {
+      border: 1px solid var(--line);
+      border-left-width: 1px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: white;
+    }
+    .grid2 { grid-template-columns: 1fr; }
+    header.hero h1 { font-size: 32px; }
+    section { padding: 22px 16px 4px; }
+  }
+  @media print {
+    body { background: white; }
+    .wrap { display: block; max-width: none; padding: 0; }
+    nav { display: none; }
+    section { break-inside: avoid; box-shadow: none; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <p>本頁目錄</p>
+    <ol>
+      <li><a href="#place">插入位置</a></li>
+      <li><a href="#compare">五種對照</a></li>
+      <li><a href="#se">SE</a></li>
+      <li><a href="#cbam">CBAM</a></li>
+      <li><a href="#eca">ECA</a></li>
+      <li><a href="#ca">CA</a></li>
+      <li><a href="#mhsa">MHSA</a></li>
+      <li><a href="#params">參數量</a></li>
+      <li><a href="#init">初始化</a></li>
+      <li><a href="#code">程式與文獻</a></li>
+    </ol>
+  </nav>
+  <main>
+    <header class="hero">
+      <p class="kicker">SEGAGENT · STAGE 2</p>
+      <h1>五種注意力模組</h1>
+      <p class="lede">SE、CBAM、ECA、CA 與 MHSA 接在同一個 SegFormer MiT-B0 上。差別在於每個模組向特徵圖問的問題不同：只調通道、再補一張空間圖、只看相鄰通道、把行列分開編碼，或讓每個位置直接看整張切面。</p>
+      <p class="note">數字來自分程式 <span class="path">src/segagent/attention/</span> 與 MiT-B0 的四級通道 32、64、160、256。訓練分塊 256×256。分割成績見 <a href="../results/stage2.md">第二階段成績</a>，Markdown 原文是 <a href="Attention_Modules.md">Attention_Modules.md</a>。</p>
+    </header>
+
+    <section id="place">
+      <h2>插入位置</h2>
+      <p>注意力接在 Mix Transformer 四個 stage 的輸出、MLP 解碼頭之前。設定名稱是 <span class="path">encoder_stage_outputs_before_decode_head</span>。四級各有一份權重。MiT 每個 block 內部的高效自注意力照原樣保留，和外加模組不共用參數。</p>
+      <div class="pipeline" aria-label="從切面到 logits 的路徑">
+        <div class="step"><b>軸向切面</b><span>複製成三通道</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="step"><b>MiT-B0</b><span>四級輸出</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="step"><b>注意力 ×4</b><span>形狀不變</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="step"><b>MLP 解碼頭</b><span>對齊後融合</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="step"><b>2 類 logits</b><span>拉回切面大小</span></div>
+      </div>
+      <p>ImageNet 權重只寫入編碼器。注意力層在組網時新建。五個模組只看當前切面，不在相鄰切片之間交換資訊。</p>
+      <table>
+        <caption>訓練分塊 256×256 時的四級。推論改送完整軸向切面，邊長隨病例改變，通道數不變。</caption>
+        <thead>
+          <tr><th>級</th><th class="num">解析度</th><th class="num">通道 C</th><th class="num">SE / CBAM 瓶頸</th><th class="num">CA 瓶頸</th><th class="num">MHSA 每頭維度</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="num">64×64</td><td class="num">32</td><td class="num">2</td><td class="num">8</td><td class="num">8</td></tr>
+          <tr><td>2</td><td class="num">32×32</td><td class="num">64</td><td class="num">4</td><td class="num">8</td><td class="num">16</td></tr>
+          <tr><td>3</td><td class="num">16×16</td><td class="num">160</td><td class="num">10</td><td class="num">8</td><td class="num">40</td></tr>
+          <tr><td>4</td><td class="num">8×8</td><td class="num">256</td><td class="num">16</td><td class="num">8</td><td class="num">64</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="compare">
+      <h2>五種對照</h2>
+      <table>
+        <caption>前四個模組的係數經過 sigmoid，落在 0 到 1，用來保留或抑制既有激活。MHSA 把增量加回原特徵，增量沒有這個上界。</caption>
+        <thead>
+          <tr><th>模組</th><th>權重從哪裡來</th><th>權重形狀</th><th>接回方式</th><th class="num">四級新增參數</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SE</td><td>每個通道的全圖平均，再經兩層全連接</td><td>C×1×1</td><td>一次相乘</td><td class="num">12,576</td></tr>
+          <tr><td>CBAM</td><td>通道的平均與最大，再加上 7×7 空間圖</td><td>先 C×1×1，再 1×H×W</td><td>先通道、再空間</td><td class="num">12,424</td></tr>
+          <tr><td>ECA</td><td>全圖平均後，沿通道索引做 k=3 的一維卷積</td><td>C×1×1</td><td>一次相乘</td><td class="num">12</td></tr>
+          <tr><td>CA</td><td>沿寬度平均得到列，沿高度平均得到行</td><td>C×H×1 與 C×1×W</td><td>列與行同時相乘</td><td class="num">13,376</td></tr>
+          <tr><td>MHSA</td><td>每個 query 與最多 256 個 key 的內積</td><td>每個位置一個 C 維增量</td><td>殘差相加</td><td class="num">389,120</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="se" class="mod se">
+      <p class="tag">01 · 通道</p>
+      <h2>SE　Squeeze-and-Excitation</h2>
+      <div class="grid2">
+        <div>
+          <p>每個通道得到一個純量，整張特徵圖共用。空間上的結節位置不會出現在權重裡。這一層只回答：在這張切面上，這個通道要留下多少。</p>
+          <p class="formula">s = GAP(X)<br>h = max(1, ⌊C / 16⌋)<br>Y = X ⊙ σ(W₂ ReLU(W₁ s))</p>
+          <p>W₁、W₂ 都是帶 bias 的 1×1 卷積，方向是 C → h → C。四級瓶頸是 2、4、10、16。第 1 級把 32 個通道壓到 2 維，通道之間的互動很窄；第 4 級是 256 → 16 → 256。</p>
+        </div>
+        <svg class="fig" viewBox="0 0 360 168" role="img" aria-label="SE 把每個通道的全圖平均壓過瓶頸，再乘回整張圖">
+          <rect x="16" y="28" width="28" height="96" rx="4" fill="#0c6b62" opacity="0.35"/>
+          <rect x="50" y="52" width="28" height="72" rx="4" fill="#0c6b62" opacity="0.55"/>
+          <rect x="84" y="16" width="28" height="108" rx="4" fill="#0c6b62" opacity="0.8"/>
+          <rect x="118" y="70" width="28" height="54" rx="4" fill="#0c6b62"/>
+          <text x="16" y="150" font-size="12" fill="#5c564c">四個通道的特徵</text>
+          <path d="M158 78 H188" stroke="#1c1915" stroke-width="1.4" marker-end="url(#arr)"/>
+          <rect x="196" y="62" width="18" height="32" rx="3" fill="#0c6b62"/>
+          <text x="190" y="112" font-size="12" fill="#5c564c">平均</text>
+          <path d="M224 78 H250" stroke="#1c1915" stroke-width="1.4"/>
+          <rect x="252" y="70" width="14" height="16" rx="2" fill="#1c1915"/>
+          <text x="244" y="112" font-size="12" fill="#5c564c">h</text>
+          <path d="M274 78 H300" stroke="#1c1915" stroke-width="1.4"/>
+          <rect x="304" y="58" width="12" height="10" rx="2" fill="#0c6b62"/>
+          <rect x="320" y="66" width="12" height="14" rx="2" fill="#0c6b62"/>
+          <rect x="304" y="80" width="12" height="22" rx="2" fill="#0c6b62"/>
+          <rect x="320" y="92" width="12" height="8" rx="2" fill="#0c6b62"/>
+          <text x="300" y="124" font-size="12" fill="#5c564c">通道係數</text>
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0 0 L6 3 L0 6 Z" fill="#1c1915"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <p>每一級參數是 2Ch + h + C。四級為 162、580、3,370、8,464，合計 12,576。設定 <span class="path">configs/attention/se.yaml</span> 的 <span class="path">reduction_ratio</span> 是 16。</p>
+    </section>
+
+    <section id="cbam" class="mod cbam">
+      <p class="tag">02 · 通道然後空間</p>
+      <h2>CBAM</h2>
+      <p>第一步仍產生全圖共用的通道係數，統計量同時用平均與最大，兩條路徑共用同一個 MLP。第二步把通道平均圖和通道最大圖串成 2 個通道，用 7×7 卷積寫出一張空間圖。這張圖對所有通道共用。</p>
+      <p class="formula">M<sub>c</sub> = σ( MLP(AvgPool(X)) + MLP(MaxPool(X)) )<br>X′ = X ⊙ M<sub>c</sub><br>M<sub>s</sub> = σ( f<sub>7×7</sub>([mean<sub>c</sub>(X′); max<sub>c</sub>(X′)]) )<br>Y = X′ ⊙ M<sub>s</sub></p>
+      <div class="pipeline">
+        <div class="step"><b>X</b><span>C×H×W</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>通道閘</b><span>平均與最大，共用 MLP，無 bias</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>空間閘</b><span>2 通道進、1 通道出的 7×7</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Y</b><span>同形狀</span></div>
+      </div>
+      <p>通道係數不隨位置變，空間係數不隨通道變。一個 CBAM 模組因此把「哪個通道」和「哪個位置」拆開，還不能表示「這個通道只在這個角落重要」。</p>
+      <p>7×7 在第 1 級的 64×64 上是局部鄰域。第 4 級只有 8×8，同一個核已經蓋過特徵圖的大部分。核大小必須是奇數，padding 為 3，空間尺寸保持不變。</p>
+      <table>
+        <caption>通道 MLP 的參數是 2Ch。每一級另有 2×7×7 = 98 個空間參數。</caption>
+        <thead>
+          <tr><th>級</th><th class="num">C</th><th class="num">h</th><th class="num">通道 MLP</th><th class="num">7×7</th><th class="num">合計</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="num">32</td><td class="num">2</td><td class="num">128</td><td class="num">98</td><td class="num">226</td></tr>
+          <tr><td>2</td><td class="num">64</td><td class="num">4</td><td class="num">512</td><td class="num">98</td><td class="num">610</td></tr>
+          <tr><td>3</td><td class="num">160</td><td class="num">10</td><td class="num">3,200</td><td class="num">98</td><td class="num">3,298</td></tr>
+          <tr><td>4</td><td class="num">256</td><td class="num">16</td><td class="num">8,192</td><td class="num">98</td><td class="num">8,290</td></tr>
+          <tr><td>合計</td><td class="num"></td><td class="num"></td><td class="num">12,032</td><td class="num">392</td><td class="num">12,424</td></tr>
+        </tbody>
+      </table>
+      <p>四級合計比 SE 少 152 個參數。SE 的兩層 1×1 都有 bias，CBAM 的通道 MLP 沒有；CBAM 用每級 98 個參數換一張空間圖。設定是壓縮比 16、空間核 7。</p>
+    </section>
+
+    <section id="eca" class="mod eca">
+      <p class="tag">03 · 輕量通道</p>
+      <h2>ECA　Efficient Channel Attention</h2>
+      <div class="grid2">
+        <div>
+          <p>每個通道仍是一個全圖共用的純量，所以 ECA 看不見結節在切面的哪裡。它和 SE 的差別是通道之間的互動：全域平均之後，沿通道索引做一次核大小為 3 的一維卷積。這 3 個權重在所有通道位置共用。</p>
+          <p class="formula">Y = X ⊙ σ(Conv1d<sub>k=3</sub>(GAP(X)))</p>
+          <p>卷積沒有 bias，padding 為 1。序列兩端是零填充，第一個通道和最後一個通道各有一個鄰居來自填充。通道索引的相鄰來自張量的排列，不是事先定義的語義群組。</p>
+        </div>
+        <svg class="fig" viewBox="0 0 360 150" role="img" aria-label="三個共用權重沿通道索引滑動">
+          <g fill="#24643c">
+            <rect x="28" y="36" width="36" height="48" rx="4"/>
+            <rect x="72" y="28" width="36" height="56" rx="4" opacity="0.75"/>
+            <rect x="116" y="44" width="36" height="40" rx="4" opacity="0.55"/>
+            <rect x="160" y="24" width="36" height="60" rx="4" opacity="0.85"/>
+            <rect x="204" y="40" width="36" height="44" rx="4" opacity="0.45"/>
+          </g>
+          <rect x="68" y="20" width="132" height="72" rx="8" fill="none" stroke="#9a4318" stroke-width="2"/>
+          <text x="78" y="112" font-size="13" fill="#9a4318">同一個 k=3 核</text>
+          <text x="28" y="136" font-size="12" fill="#5c564c">沿通道索引滑動，每級只有 3 個參數</text>
+        </svg>
+      </div>
+      <p>ECA-Net 常用的核大小隨通道數變。令 t = ⌊|log₂(C) / γ + b / γ|⌋，γ = 2、b = 1；t 為奇數就取 t，否則取 t+1。四級算出來是 3、3、5、5。本專案四級都固定為 3，第 3、4 級比該公式少一檔鄰域。</p>
+      <table>
+        <thead>
+          <tr><th>級</th><th class="num">C</th><th class="num">自適應 k</th><th class="num">本專案 k</th><th class="num">參數</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="num">32</td><td class="num">3</td><td class="num">3</td><td class="num">3</td></tr>
+          <tr><td>2</td><td class="num">64</td><td class="num">3</td><td class="num">3</td><td class="num">3</td></tr>
+          <tr><td>3</td><td class="num">160</td><td class="num">5</td><td class="num">3</td><td class="num">3</td></tr>
+          <tr><td>4</td><td class="num">256</td><td class="num">5</td><td class="num">3</td><td class="num">3</td></tr>
+        </tbody>
+      </table>
+      <p>四級一共 12 個參數，是基準模型 3,714,658 的 0.0003%。</p>
+    </section>
+
+    <section id="ca" class="mod ca">
+      <p class="tag">04 · 通道與座標</p>
+      <h2>CA　Coordinate Attention</h2>
+      <p>CA 把位置留在通道權重裡。它不寫一張任意的 H×W 圖，而是為每個通道各準備一條列係數和一條行係數。位置 (i, j) 的空間權重是兩者相乘，所以同一個通道上的二維權重是一個外積。交叉處最高，整列和整行也會被抬高。</p>
+      <p class="formula">Y[:, c, i, j] = X[:, c, i, j] · gʰ[c, i] · gʷ[c, j]</p>
+      <div class="grid2">
+        <div>
+          <p>列上下文是沿寬度做平均，得到 C×H×1。行上下文是沿高度做平均，得到 C×1×W。實作把行上下文轉到長度維，和列上下文串成一條長度 H+W 的特徵，經過共用的 1×1 卷積、BatchNorm 與 Hardswish，再依 (H, W) 切開。兩支各自投回 C 個通道，經過 sigmoid，同時乘回原圖。</p>
+          <p>Hardswish 是 x · ReLU6(x+3) / 6。瓶頸寬度 h = max(8, ⌊C / 32⌋)。四級的 ⌊C / 32⌋ 是 1、2、5、8，下限 8 全部生效，所以四級都壓到 8 個通道。</p>
+        </div>
+        <svg class="fig" viewBox="0 0 280 210" role="img" aria-label="列係數與行係數的外積，交叉處最深">
+          <g>
+            <rect x="48" y="24" width="168" height="22" fill="#2a4a86" opacity="0.25"/>
+            <rect x="48" y="46" width="168" height="22" fill="#2a4a86" opacity="0.45"/>
+            <rect x="48" y="68" width="168" height="22" fill="#2a4a86" opacity="0.7"/>
+            <rect x="48" y="90" width="168" height="22" fill="#2a4a86" opacity="0.3"/>
+            <rect x="48" y="112" width="168" height="22" fill="#2a4a86" opacity="0.18"/>
+            <rect x="48" y="24" width="28" height="110" fill="#2a4a86" opacity="0.15"/>
+            <rect x="76" y="24" width="28" height="110" fill="#2a4a86" opacity="0.2"/>
+            <rect x="104" y="24" width="28" height="110" fill="#2a4a86" opacity="0.45"/>
+            <rect x="132" y="24" width="28" height="110" fill="#2a4a86" opacity="0.12"/>
+            <rect x="160" y="24" width="28" height="110" fill="#2a4a86" opacity="0.08"/>
+            <rect x="188" y="24" width="28" height="110" fill="#2a4a86" opacity="0.16"/>
+          </g>
+          <text x="48" y="168" font-size="13" fill="#1c1915">深色橫帶 × 深色直帶</text>
+          <text x="48" y="190" font-size="12" fill="#5c564c">高峰在交叉處，整列與整行一併抬高</text>
+        </svg>
+      </div>
+      <p>參數是 3Ch + 2h + 2C。h = 8 時就是 26C + 16。四級為 848、1,680、4,176、6,672，合計 13,376。設定是壓縮比 32、最小通道 8。</p>
+    </section>
+
+    <section id="mhsa" class="mod mhsa">
+      <p class="tag">05 · 全域自注意力</p>
+      <h2>MHSA</h2>
+      <p>這一層加在 stage 輸出上。MiT 內部已有高效自注意力，鍵與值依縮減比 8、4、2、1 變短。外加的 MHSA 使用另一組參數：query 保持該級的完整解析度，鍵與值共用一張池化後的圖，token 數不超過 256。</p>
+      <p class="formula">Y = X + MHA(LN<sub>q</sub>(Q), LN<sub>kv</sub>(K), LN<sub>kv</sub>(V))</p>
+      <p>頭數是 4，dropout 是 0。每頭維度是 8、16、40、64，點積除以 √(C/4)。K 和 V 先經過同一個 LayerNorm。若 HW ≤ 256 就用原圖；否則用 adaptive average pooling 縮到不超過 256 個位置。邊長先乘上 √(256 / HW)，再把較長的一邊往下減。</p>
+      <table>
+        <caption>訓練分塊 256×256。第 1 級的鍵數是完整解析度的 1/16。每個 query 仍看整張切面，高解析度級看到的是區塊平均。</caption>
+        <thead>
+          <tr><th>級</th><th class="num">query</th><th>key / value</th><th>每個 key 概括</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="num">64×64 = 4,096</td><td>16×16 = 256</td><td>不重疊的 4×4 平均</td></tr>
+          <tr><td>2</td><td class="num">32×32 = 1,024</td><td>16×16 = 256</td><td>不重疊的 2×2 平均</td></tr>
+          <tr><td>3</td><td class="num">16×16 = 256</td><td>16×16，不池化</td><td>一個位置</td></tr>
+          <tr><td>4</td><td class="num">8×8 = 64</td><td>8×8，不池化</td><td>一個位置</td></tr>
+        </tbody>
+      </table>
+      <svg class="fig" viewBox="0 0 640 150" role="img" aria-label="細的 query 格對上粗的 key 格">
+        <g fill="none" stroke="#7a2944" stroke-width="1">
+          <rect x="16" y="20" width="128" height="128"/>
+          <path d="M16 36 h128 M16 52 h128 M16 68 h128 M16 84 h128 M16 100 h128 M16 116 h128 M16 132 h128"/>
+          <path d="M32 20 v128 M48 20 v128 M64 20 v128 M80 20 v128 M96 20 v128 M112 20 v128 M128 20 v128"/>
+        </g>
+        <text x="16" y="16" font-size="12" fill="#5c564c">query · 第 1 級 64×64</text>
+        <path d="M160 84 H210" stroke="#1c1915" stroke-width="1.4"/>
+        <g fill="#7a2944">
+          <rect x="230" y="28" width="28" height="28" opacity="0.35"/>
+          <rect x="260" y="28" width="28" height="28" opacity="0.55"/>
+          <rect x="290" y="28" width="28" height="28" opacity="0.75"/>
+          <rect x="320" y="28" width="28" height="28" opacity="0.4"/>
+          <rect x="230" y="58" width="28" height="28" opacity="0.6"/>
+          <rect x="260" y="58" width="28" height="28" opacity="0.9"/>
+          <rect x="290" y="58" width="28" height="28" opacity="0.45"/>
+          <rect x="320" y="58" width="28" height="28" opacity="0.3"/>
+          <rect x="230" y="88" width="28" height="28" opacity="0.25"/>
+          <rect x="260" y="88" width="28" height="28" opacity="0.5"/>
+          <rect x="290" y="88" width="28" height="28" opacity="0.7"/>
+          <rect x="320" y="88" width="28" height="28" opacity="0.35"/>
+          <rect x="230" y="118" width="28" height="28" opacity="0.45"/>
+          <rect x="260" y="118" width="28" height="28" opacity="0.3"/>
+          <rect x="290" y="118" width="28" height="28" opacity="0.55"/>
+          <rect x="320" y="118" width="28" height="28"/>
+        </g>
+        <text x="230" y="16" font-size="12" fill="#5c564c">key · 16×16，每格是 4×4 平均</text>
+        <text x="380" y="78" font-size="14" fill="#1c1915">每個 query</text>
+        <text x="380" y="98" font-size="14" fill="#1c1915">對 256 個 key 做內積</text>
+      </svg>
+      <p>推論切面大於 256×256 時，通道數不變，query 變多，鍵仍停在 256。第 3、4 級在訓練分塊上不池化；切面變大後，這兩級也會開始池化。</p>
+      <p>參數是 4C² + 8C。其中 4C² + 4C 來自多頭注意力的 QKV 與輸出投影（含 bias），4C 來自兩個 LayerNorm。四級為 4,352、16,896、103,680、264,192，合計 389,120。第 4 級佔其中的 67.9%。設定是 4 頭、最多 256 個 key、dropout 0。</p>
+    </section>
+
+    <section id="params">
+      <h2>參數量對帳</h2>
+      <p>下表是各模組逐級呼叫 <span class="path">parameters()</span> 的加總，再加上基準模型 3,714,658。總數與第二階段結果表的參數量一欄相同。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>模組</th><th class="num">級 1</th><th class="num">級 2</th><th class="num">級 3</th><th class="num">級 4</th>
+            <th class="num">新增</th><th class="num">模型總參數</th><th class="num">佔基準</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>SE</td><td class="num">162</td><td class="num">580</td><td class="num">3,370</td><td class="num">8,464</td><td class="num">12,576</td><td class="num">3,727,234</td><td class="num">0.34%</td></tr>
+          <tr><td>CBAM</td><td class="num">226</td><td class="num">610</td><td class="num">3,298</td><td class="num">8,290</td><td class="num">12,424</td><td class="num">3,727,082</td><td class="num">0.33%</td></tr>
+          <tr><td>ECA</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">12</td><td class="num">3,714,670</td><td class="num">0.0003%</td></tr>
+          <tr><td>CA</td><td class="num">848</td><td class="num">1,680</td><td class="num">4,176</td><td class="num">6,672</td><td class="num">13,376</td><td class="num">3,728,034</td><td class="num">0.36%</td></tr>
+          <tr><td>MHSA</td><td class="num">4,352</td><td class="num">16,896</td><td class="num">103,680</td><td class="num">264,192</td><td class="num">389,120</td><td class="num">4,103,778</td><td class="num">10.48%</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="init">
+      <h2>初始化時特徵怎麼被改寫</h2>
+      <p>五個模組都用 PyTorch 預設初始化，訓練一開始就會改動編碼器輸出。以標準常態輸入做一次前向，四級的幅度大致如下。</p>
+      <ul class="plain">
+        <li>SE 和 ECA 各經過一次 sigmoid。卷積輸出靠近 0 時係數靠近 1/2，特徵幅度約剩一半。</li>
+        <li>CBAM 連乘通道閘和空間閘，實測輸出幅度約是輸入的 0.16～0.29。CA 連乘列閘和行閘，約是 0.25。</li>
+        <li>MHSA 走殘差。輸出與輸入之差的平均值約是輸入標準差的 3%～5%，輸出標準差仍接近輸入。</li>
+      </ul>
+      <p>閘門沒有加性捷徑，預訓練特徵會先被縮放。MHSA 的捷徑讓原特徵繼續進解碼器，增量另外加上去。</p>
+    </section>
+
+    <section id="code">
+      <h2>程式與文獻</h2>
+      <table>
+        <thead><tr><th>項目</th><th>路徑</th></tr></thead>
+        <tbody>
+          <tr><td>SE、CBAM、ECA、CA、MHSA</td><td><span class="path">src/segagent/attention/{se,cbam,eca,ca,mhsa}.py</span></td></tr>
+          <tr><td>依設定組裝</td><td><span class="path">src/segagent/attention/factory.py</span></td></tr>
+          <tr><td>接到四個 stage</td><td><span class="path">src/segagent/models/segformer/adapter.py</span></td></tr>
+          <tr><td>五份設定</td><td><span class="path">configs/attention/{se,cbam,eca,ca,mhsa}.yaml</span></td></tr>
+        </tbody>
+      </table>
+      <p>組裝時讀 <span class="path">hidden_sizes</span>，為每個通道數各建一個模組。前向先取四級 hidden state，逐級經過注意力，再送進解碼頭。單通道 CT 會先複製成三通道。</p>
+      <h3>對應論文</h3>
+      <ul class="plain">
+        <li>Hu, Shen, and Sun. Squeeze-and-Excitation Networks. CVPR, 2018.</li>
+        <li>Woo, Park, Lee, and Kweon. CBAM: Convolutional Block Attention Module. ECCV, 2018.</li>
+        <li>Wang, Wu, Zhu, Li, Zuo, and Hu. ECA-Net. CVPR, 2020.</li>
+        <li>Hou, Zhou, and Feng. Coordinate Attention for Efficient Mobile Network Design. CVPR, 2021.</li>
+        <li>Vaswani et al. Attention Is All You Need. NeurIPS, 2017.</li>
+      </ul>
+      <p>骨幹是 Xie 等人 NeurIPS 2021 的 SegFormer MiT-B0。編碼器層數與縮減比見 <a href="../Stage1/Architectures.md">Architectures.md</a>。</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

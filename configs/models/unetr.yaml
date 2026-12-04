@@ -1,3 +1,4 @@
+# 2026-11-11 起退出現役候選，由 PVTFormer 取代。此檔只保留已完成實驗的設定紀錄。
 model:
   name: unetr
   display_name: UNETR

@@ -52,7 +52,9 @@
 **阻塞／備註：**
 
 <!-- stage1-results:start -->
-## 自動產生結果（2026-11-01）
+## 2026-11-01 舊配方結果（歷史）
+
+這段是當時含 UNETR 的自動結果。2026-11-11 起 UNETR 退出。現行總表在 [第一階段成績](../results/stage1.md)。
 
 | 排名 | 模型 | 非空 Dice（平均 ± SD） | 非空 Sensitivity（平均 ± SD） | 全案例 Dice | HD95 mm（有限值） | HD95 ∞ 數 |
 |---:|---|---:|---:|---:|---:|---:|
@@ -62,8 +64,6 @@
 | 4 | UNETR | 0.0096 ± 0.0306 | 0.0436 ± 0.1010 | 0.0065 | 237.16 | 43 |
 | 5 | nnU-Net v2 | 0.0042 ± 0.0169 | 0.0022 ± 0.0090 | 0.1231 | 97.00 | 54 |
 
-勝出模型：**SegFormer MiT-B0**。完整個案 CSV、病灶大小分組、資源成本與極端案例見 `experiments/stage1/evaluation/20261031-stage1-validation-v1/stage1_results.md`；比較圖為 `experiments/stage1/evaluation/20261031-stage1-validation-v1/model_comparison.png`。
-
 品質備註：舊 UNETR 執行自第 44 epoch 出現 NaN，已加入 GradScaler、梯度裁切與非有限值檢查後以 v2 完整補跑；nnU-Net 初次執行的編譯器問題已用 `nnUNet_compile=false` 排除。
-全體積分數明顯低於訓練期間的正樣本 patch 指標，代表原 checkpoint 選擇偏樂觀；第二階段應改以全體積驗證選 checkpoint。
+全體積分數明顯低於訓練期間的正樣本 patch 指標，代表原 checkpoint 選擇偏樂觀；第二階段已改以全體積驗證。
 <!-- stage1-results:end -->

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SegAgent 第 07 週進度 · 2026-11-20～11-26</title>
+  <style>
+    :root {
+      --ink: #1c1915;
+      --muted: #5e584e;
+      --faint: #8a8378;
+      --line: #e3dcd1;
+      --paper: #f4f0e8;
+      --card: #fffdf9;
+      --accent: #1b5f4e;
+      --accent-soft: #e7f3ee;
+      --amber: #8a5a12;
+      --amber-soft: #f8efdc;
+      --rose: #8d3a32;
+      --rose-soft: #f8ebe8;
+      --shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    a { color: var(--accent); }
+    code {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 0.86em;
+      background: #efeae1;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 36px 24px 80px; }
+    header.mast {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .kicker {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: 36px;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      font-weight: 680;
+    }
+    .sub { margin: 10px 0 0; color: var(--muted); max-width: 68ch; }
+    .meta {
+      text-align: right;
+      color: var(--muted);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta strong { display: block; color: var(--ink); font-size: 15px; font-weight: 650; }
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 18px 0 28px;
+      font-size: 14px;
+    }
+    nav.toc a { text-decoration: none; }
+    nav.toc a:hover { text-decoration: underline; }
+    .status {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat .label { color: var(--faint); font-size: 12px; letter-spacing: 0.04em; }
+    .stat .value { margin-top: 4px; font-size: 20px; font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat .note { margin-top: 4px; color: var(--muted); font-size: 13px; }
+    .stat.warn { background: var(--amber-soft); border-color: #ead7b0; }
+    .stat.good { background: var(--accent-soft); border-color: #c9e4da; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px 24px 8px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.02em; }
+    h3 { margin: 22px 0 8px; font-size: 16px; }
+    p { margin: 0 0 14px; }
+    .lead { font-size: 17px; }
+    ul, ol { margin: 0 0 16px; padding-left: 1.2em; }
+    li { margin: 4px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 16px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 620; font-size: 12px; letter-spacing: 0.02em; }
+    td.num, th.num { text-align: right; }
+    tr.hl td { background: #f3faf7; }
+    tr.dim td { color: var(--muted); }
+    .bars { margin: 6px 0 18px; }
+    .bar-row { display: grid; grid-template-columns: 148px 1fr 64px; gap: 10px; align-items: center; margin: 7px 0; font-size: 14px; }
+    .track { height: 10px; background: #efeae1; border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; background: #8d8a84; border-radius: 99px; }
+    .fill.best { background: var(--accent); }
+    .fill.mid { background: #3d8f78; }
+    .score { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+    .callout {
+      border-left: 3px solid var(--amber);
+      background: var(--amber-soft);
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      margin: 0 0 16px;
+    }
+    .callout.ok { border-left-color: var(--accent); background: var(--accent-soft); }
+    .callout strong { display: block; margin-bottom: 4px; }
+    .timeline { list-style: none; padding: 0; margin: 0 0 16px; }
+    .timeline li {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+    .timeline time { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 650; }
+    .pill {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 12px;
+      background: #efeae1;
+      color: var(--muted);
+    }
+    .pill.open { background: var(--rose-soft); color: var(--rose); }
+    .pill.run { background: var(--amber-soft); color: var(--amber); }
+    .pill.done { background: var(--accent-soft); color: var(--accent); }
+    footer {
+      color: var(--faint);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    @media (max-width: 800px) {
+      header.mast, .status { grid-template-columns: 1fr; }
+      .meta { text-align: left; }
+      .bar-row { grid-template-columns: 1fr; gap: 2px; }
+      .timeline li { grid-template-columns: 1fr; gap: 2px; }
+      h1 { font-size: 28px; }
+    }
+    @media print {
+      body { background: white; }
+      .wrap { max-width: none; padding: 0; }
+      section, .stat { break-inside: avoid; box-shadow: none; }
+      nav.toc { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="mast">
+      <div>
+        <p class="kicker">SegAgent · LIDC-IDRI 肺結節分割</p>
+        <h1>第 07 週進度</h1>
+        <p class="sub">2026-11-20（五）至 11-26（四）。這份報告寫到週二下午，來源是 WSL 裡的實驗目錄 <code>/home/user/SegAgent</code>。驗證集 133 例、其中 90 例非空；測試集還沒用。</p>
+      </div>
+      <div class="meta">
+        <strong>2026-11-24</strong>
+        截稿日：週二<br>
+        時程週次：第 07 週<br>
+        原訂里程碑：M4（11/26）
+      </div>
+    </header>
+
+    <nav class="toc">
+      <a href="#now">目前位置</a>
+      <a href="#week">本週日誌</a>
+      <a href="#stage1">第一階段</a>
+      <a href="#stage2">注意力專家</a>
+      <a href="#fusion">層級一與層級二</a>
+      <a href="#old">舊稿界線</a>
+      <a href="#env">環境</a>
+      <a href="#left">本週剩下的事</a>
+    </nav>
+
+    <div class="status">
+      <div class="stat good">
+        <div class="label">目前最高的非空 Dice</div>
+        <div class="value">0.3128</div>
+        <div class="note">層級一加權平均 · 基準與 ECA 各 0.5</div>
+      </div>
+      <div class="stat">
+        <div class="label">單一模型領先</div>
+        <div class="value">0.2752</div>
+        <div class="note">SegFormer MiT-B0 · 160 epochs</div>
+      </div>
+      <div class="stat warn">
+        <div class="label">第 07 週原訂工作</div>
+        <div class="value">尚未開始</div>
+        <div class="note">層級二未鎖定，代理初版未寫</div>
+      </div>
+      <div class="stat warn">
+        <div class="label">SegResNet</div>
+        <div class="value">排程中斷</div>
+        <div class="note">11/23 05:52 沒有留下 checkpoint</div>
+      </div>
+    </div>
+
+    <section id="now">
+      <h2>目前位置</h2>
+      <p class="lead">SegFormer 主線已經跑完注意力重訓、固定融合和規則 v1。加權平均高於四個單一專家，也高於規則 v1。層級三代理仍是空檔。第一階段另外三個新配方模型還沒有可排名的全體積分數。</p>
+      <table>
+        <thead>
+          <tr><th>週次</th><th>日期</th><th>時程上的交付</th><th>實驗目錄裡的狀態</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>01–02</td><td>10/09–10/22</td><td>五個基準模型與勝出骨幹</td><td><span class="pill done">舊配方已評估</span> 新配方仍在補</td></tr>
+          <tr><td>03–04</td><td>10/23–11/05</td><td>五種注意力、四個專家</td><td><span class="pill done">100 epoch 已完成</span> 160 epoch 只重跑 SE、ECA、CA</td></tr>
+          <tr><td>05</td><td>11/06–11/12</td><td>層級一固定融合</td><td><span class="pill done">已有</span> 20261114 主線，加權平均 0.3128</td></tr>
+          <tr><td>06</td><td>11/13–11/19</td><td>規則式系統 v1</td><td><span class="pill done">已有</span> 非空 Dice 0.2997，低於層級一</td></tr>
+          <tr><td>07</td><td>11/20–11/26</td><td>鎖定規則，做出可跑的代理</td><td><span class="pill open">未動工</span> 本週實際在補模型與搬磁碟</td></tr>
+        </tbody>
+      </table>
+      <p><code>docs/todo</code> 的勾選還停在較早的狀態：第 04 週之後整週標成未開始。實驗資料夾已經有第二階段和層級一、層級二的結果表。這份週報以資料夾裡的結果表為準。</p>
+    </section>
+
+    <section id="week">
+      <h2>本週日誌</h2>
+      <ol class="timeline">
+        <li>
+          <time>11/20</time>
+          <div>Swin-UNETR 新配方 250 epochs 在 22:47 跑完，checkpoint 在 <code>checkpoints/stage1/swin_unetr/20261119-swin_unetr-recipe-seed42</code>。全體積評估還沒做。</div>
+        </li>
+        <li>
+          <time>11/21</time>
+          <div>C 槽空間不夠。清掉可重建的訓練快取、nnU-Net 前處理陣列、第三階段專家機率圖，以及 Hugging Face 與 clef 快取。Ubuntu 從 C 槽搬到 <code>D:\WSL\Ubuntu</code>。WSL 內部用量從約 750 GB 降到約 349 GB。原始資料、標準化資料和 checkpoint 留著。</div>
+        </li>
+        <li>
+          <time>11/22</time>
+          <div>SegResNet 加入現役清單，MedNeXt 退出排名。更新了第一階段成績、實驗管理和訓練配方。SegResNet 正式配方排在 11/23 05:52，設定是 250 epochs、64³、batch 2。</div>
+        </li>
+        <li>
+          <time>11/23</time>
+          <div>排程日誌停在「等到 05:52」。喚醒那一行之後沒有新紀錄，<code>checkpoints/stage1/segresnet</code> 不存在。WSL 的 init 時間是 11/23，排程行程已經不在。</div>
+        </li>
+        <li>
+          <time>11/24</time>
+          <div>撰寫本週報告。RTX 5080 沒有訓練中的計算行程，使用率約 1%。</div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="stage1">
+      <h2>第一階段</h2>
+      <p>排名只收「新配方已經跑完，而且做過全體積評估」的模型。Dice 與 Sensitivity 是 90 個非空案例的平均。空標註若兩邊都空會得到 Dice 1，所以不拿來排名。HD95 只平均有限值，單位是毫米。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>訓練</th>
+            <th class="num">非空 Dice</th>
+            <th class="num">非空 Sensitivity</th>
+            <th class="num">HD95 mm</th>
+            <th>全體積評估</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl">
+            <td>SegFormer MiT-B0</td>
+            <td>160 epochs</td>
+            <td class="num">0.2752 ± 0.2182</td>
+            <td class="num">0.5027 ± 0.2646</td>
+            <td class="num">174.16</td>
+            <td>已完成 · 3,714,658 參數</td>
+          </tr>
+          <tr>
+            <td>PVTFormer（PVT v2 B3）</td>
+            <td>250 epochs</td>
+            <td class="num">0.1545 ± 0.1569</td>
+            <td class="num">0.7564 ± 0.1634</td>
+            <td class="num">183.24</td>
+            <td>已完成 · 45,512,770 參數</td>
+          </tr>
+          <tr class="dim">
+            <td>Swin-UNETR</td>
+            <td>新配方 250 epochs，11/20 完成</td>
+            <td class="num">0.0480 ± 0.1056</td>
+            <td class="num">0.1233 ± 0.2147</td>
+            <td class="num">225.48</td>
+            <td>表上是舊配方，新 checkpoint 尚未評估</td>
+          </tr>
+          <tr class="dim">
+            <td>nnU-Net v2</td>
+            <td>1000 epochs，11/19 02:36 完成</td>
+            <td class="num">0.0042 ± 0.0169</td>
+            <td class="num">0.0022 ± 0.0090</td>
+            <td class="num">97.00</td>
+            <td>表上是舊的 100 epochs</td>
+          </tr>
+          <tr class="dim">
+            <td>SegResNet</td>
+            <td>排程 11/23 05:52</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td>沒有 checkpoint</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>MedNeXt 已在 11/22 退出現役清單，舊配方非空 Dice 是 0.0521。UNETR 已在 11/11 退出，舊分數是 0.0096。SegFormer 同一組預測改在結節中心 64³ 重算的 Dice 是 0.538；那是另一個口徑，公開平測表還沒填。</p>
+      <h3>SegFormer 依病灶大小</h3>
+      <table>
+        <thead>
+          <tr><th>組別</th><th class="num">案例</th><th class="num">Dice</th><th class="num">Sensitivity</th><th class="num">HD95 mm</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>空標註</td><td class="num">43</td><td class="num">0.0000</td><td class="num">1.0000</td><td class="num">—</td></tr>
+          <tr><td>小</td><td class="num">30</td><td class="num">0.0892</td><td class="num">0.4087</td><td class="num">198.51</td></tr>
+          <tr><td>中</td><td class="num">30</td><td class="num">0.2944</td><td class="num">0.5604</td><td class="num">181.96</td></tr>
+          <tr><td>大</td><td class="num">30</td><td class="num">0.4419</td><td class="num">0.5391</td><td class="num">142.00</td></tr>
+        </tbody>
+      </table>
+      <p>第一階段總表把 SegFormer 的 Precision（全部 133 例）寫成 0.1576。第二階段與層級一表上的同一模型 Precision 是 0.2328。兩份表的口徑不同，這裡照原表並列，沒有改算。</p>
+    </section>
+
+    <section id="stage2">
+      <h2>注意力專家</h2>
+      <p>160 epoch 主線沿用同一個 SegFormer MiT-B0、病人切分、前處理、種子 42、每 epoch 250 steps、AdamW、學習率 6e-5 的 poly 排程，以及 CE+Dice。注意力加在四個編碼器階段的輸出、解碼頭之前。這一輪只重訓先前較好的 SE、ECA、CA。CBAM 與 MHSA 留在 100 epoch 那一輪，還沒用新配方補測。</p>
+      <div class="bars" aria-label="非空 Dice">
+        <div class="bar-row"><span>加權平均</span><div class="track"><div class="fill best" style="width:78.2%"></div></div><span class="score">0.3128</span></div>
+        <div class="bar-row"><span>機率平均</span><div class="track"><div class="fill mid" style="width:77.2%"></div></div><span class="score">0.3089</span></div>
+        <div class="bar-row"><span>硬投票</span><div class="track"><div class="fill mid" style="width:76.0%"></div></div><span class="score">0.3038</span></div>
+        <div class="bar-row"><span>規則 v1</span><div class="track"><div class="fill" style="width:74.9%"></div></div><span class="score">0.2997</span></div>
+        <div class="bar-row"><span>SegFormer</span><div class="track"><div class="fill" style="width:68.8%"></div></div><span class="score">0.2752</span></div>
+        <div class="bar-row"><span>+ ECA</span><div class="track"><div class="fill" style="width:68.3%"></div></div><span class="score">0.2733</span></div>
+        <div class="bar-row"><span>+ CA</span><div class="track"><div class="fill" style="width:65.3%"></div></div><span class="score">0.2612</span></div>
+        <div class="bar-row"><span>+ SE</span><div class="track"><div class="fill" style="width:50.0%"></div></div><span class="score">0.1998</span></div>
+      </div>
+      <p style="color:var(--faint);font-size:13px;margin-top:-8px">長條以 0.40 為滿格，數字是 90 個非空案例的平均 Dice。融合三列來自層級一，規則 v1 來自層級二。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>配置</th>
+            <th class="num">非空 Dice</th>
+            <th class="num">Δ Dice</th>
+            <th class="num">Sensitivity</th>
+            <th class="num">HD95 mm</th>
+            <th class="num">Precision</th>
+            <th class="num">額外參數</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td>SegFormer</td><td class="num">0.2752</td><td class="num">0</td><td class="num">0.5027</td><td class="num">174.16</td><td class="num">0.2328</td><td class="num">0</td></tr>
+          <tr><td>+ ECA</td><td class="num">0.2733</td><td class="num">−0.0019</td><td class="num">0.4816</td><td class="num">166.32</td><td class="num">0.2391</td><td class="num">+12</td></tr>
+          <tr><td>+ CA</td><td class="num">0.2612</td><td class="num">−0.0140</td><td class="num">0.5302</td><td class="num">176.27</td><td class="num">0.2143</td><td class="num">+13,376</td></tr>
+          <tr><td>+ SE</td><td class="num">0.1998</td><td class="num">−0.0754</td><td class="num">0.5697</td><td class="num">180.58</td><td class="num">0.1444</td><td class="num">+12,576</td></tr>
+        </tbody>
+      </table>
+      <p>目錄裡的專家編號仍是 11/02 鎖定的順序：expert 0 基準、expert 1 SE、expert 2 ECA、expert 3 CA。新配方之後，SE 的 Dice 變成四者最低，Sensitivity 變成最高。編號沒有改過。</p>
+    </section>
+
+    <section id="fusion">
+      <h2>層級一與層級二</h2>
+      <p>主線目錄是 <code>experiments/stage3/*/20261114-segformer-primary-v1</code>。硬投票在 2:2 時改用四個機率的平均，而且必須大於 0.5。加權平均的權重在步長 0.25 的單純形上搜尋，選中 <code>grid_027</code>。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>方法</th>
+            <th class="num">Dice</th>
+            <th class="num">Sensitivity</th>
+            <th class="num">HD95 mm</th>
+            <th class="num">Precision</th>
+            <th class="num">Specificity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>expert 0 基準</td><td class="num">0.2752</td><td class="num">0.5027</td><td class="num">174.16</td><td class="num">0.2328</td><td class="num">0.9999</td></tr>
+          <tr><td>expert 1 SE</td><td class="num">0.1998</td><td class="num">0.5697</td><td class="num">180.58</td><td class="num">0.1444</td><td class="num">0.9999</td></tr>
+          <tr><td>expert 2 ECA</td><td class="num">0.2733</td><td class="num">0.4816</td><td class="num">166.32</td><td class="num">0.2391</td><td class="num">0.9999</td></tr>
+          <tr><td>expert 3 CA</td><td class="num">0.2612</td><td class="num">0.5302</td><td class="num">176.27</td><td class="num">0.2143</td><td class="num">0.9999</td></tr>
+          <tr><td>硬投票</td><td class="num">0.3038</td><td class="num">0.5171</td><td class="num">169.82</td><td class="num">0.2649</td><td class="num">0.9999</td></tr>
+          <tr><td>機率平均</td><td class="num">0.3089</td><td class="num">0.5138</td><td class="num">168.91</td><td class="num">0.2732</td><td class="num">0.9999</td></tr>
+          <tr class="hl"><td>加權機率平均</td><td class="num">0.3128</td><td class="num">0.4599</td><td class="num">157.07</td><td class="num">0.2979</td><td class="num">1.0000</td></tr>
+          <tr><td>規則 v1</td><td class="num">0.2997</td><td class="num">0.4713</td><td class="num">160.14</td><td class="num">0.2737</td><td class="num">0.9999</td></tr>
+        </tbody>
+      </table>
+      <div class="callout ok">
+        <strong>層級一目前選中的方法是加權機率平均。</strong>
+        權重（基準, SE, ECA, CA）＝ 0.50, 0.00, 0.50, 0.00。四個專家相對既有個案 Dice 的最大絕對差是 0。有限 HD95 是 157 mm；很多結節仍然整顆沒被定位到，小結節的 Dice 是 0.1113。
+      </div>
+      <h3>加權平均的病灶大小 Dice</h3>
+      <table>
+        <thead>
+          <tr><th>方法</th><th class="num">空標註</th><th class="num">小</th><th class="num">中</th><th class="num">大</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>硬投票</td><td class="num">0.0000</td><td class="num">0.0997</td><td class="num">0.3272</td><td class="num">0.4846</td></tr>
+          <tr><td>機率平均</td><td class="num">0.0000</td><td class="num">0.1042</td><td class="num">0.3349</td><td class="num">0.4875</td></tr>
+          <tr class="hl"><td>加權機率平均</td><td class="num">0.0233</td><td class="num">0.1113</td><td class="num">0.3493</td><td class="num">0.4779</td></tr>
+        </tbody>
+      </table>
+      <h3>規則 v1 的消融</h3>
+      <p>閾值來自驗證集裡至少一位專家有前景的案例。高一致平均成對 Dice 0.5136，高分歧 0.3422，低信心 0.9315，體積比 3.404，最小異常體積 50 mm³，微小元件數 31。v1 標記 40 例審查。</p>
+      <table>
+        <thead>
+          <tr><th>版本</th><th class="num">Dice</th><th class="num">Sensitivity</th><th class="num">HD95 mm</th><th class="num">審查案例</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td>層級一加權平均</td><td class="num">0.3128</td><td class="num">0.4599</td><td class="num">157.07</td><td class="num">—</td></tr>
+          <tr><td>v1</td><td class="num">0.2997</td><td class="num">0.4713</td><td class="num">160.14</td><td class="num">40</td></tr>
+          <tr><td>拿掉高一致</td><td class="num">0.2997</td><td class="num">0.4713</td><td class="num">160.13</td><td class="num">42</td></tr>
+          <tr><td>拿掉體積異常</td><td class="num">0.2977</td><td class="num">0.4728</td><td class="num">161.20</td><td class="num">40</td></tr>
+          <tr><td>拿掉微小元件</td><td class="num">0.2997</td><td class="num">0.4713</td><td class="num">160.14</td><td class="num">40</td></tr>
+          <tr><td>拿掉低信心</td><td class="num">0.3014</td><td class="num">0.4765</td><td class="num">159.40</td><td class="num">27</td></tr>
+          <tr><td>拿掉高分歧</td><td class="num">0.3128</td><td class="num">0.4599</td><td class="num">157.07</td><td class="num">25</td></tr>
+        </tbody>
+      </table>
+      <p>拿掉高分歧之後，分數回到加權平均。高分歧分支會改選單一專家，落下最多的三例都選了 SE：<code>LIDC-IDRI-0403_a9028084</code>（−0.3860）、<code>LIDC-IDRI-0863_dae5f2db</code>（−0.3498）、<code>LIDC-IDRI-0556_1c67eb98</code>（−0.3448）。規則 v1 還沒鎖定。</p>
+      <p>層級三沒有實驗目錄。<code>src/segagent/agent/level3.py</code> 只有一行。層級一、層級二的程式分別約 52 行和 184 行，對應已經跑完的固定融合與規則 v1。</p>
+    </section>
+
+    <section id="old">
+      <h2>11 月 14 日模擬摘要用的是另一輪</h2>
+      <div class="callout">
+        <strong>課程模擬稿 <code>軍敏其中報告.txt</code> 對應 100 epoch 那一輪。</strong>
+        那一輪的非空 Dice 是基準 0.1713、SE 0.2344、ECA 0.2091、CA 0.1533，加權平均把 SE 與 ECA 各取 0.5，得到 0.2733。160 epoch 主線改成基準 0.2752、ECA 0.2733、CA 0.2612、SE 0.1998，加權平均改成基準與 ECA 各 0.5，得到 0.3128。
+      </div>
+      <p>兩輪的定性結論有一段相同：高分歧時改選單一專家會把 Dice 拉低，拿掉那一條就回到加權平均。專家組合和權重已經換過。模擬摘要、海報和 60 秒口稿若要再使用，需要改成 160 epoch 主線的表。那份稿自己也寫了測試集還沒用，而且「七候選事後上限」用了真實標註，不能當成推論結果。</p>
+    </section>
+
+    <section id="env">
+      <h2>環境與還在的資料</h2>
+      <table>
+        <thead>
+          <tr><th>項目</th><th>11/24 下午的狀態</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ubuntu</td><td>執行中，虛擬磁碟在 <code>D:\WSL\Ubuntu\ext4.vhdx</code>，約 350 GiB</td></tr>
+          <tr><td>C 槽 / D 槽</td><td>可用空間約 685 GB / 1,286 GB</td></tr>
+          <tr><td>Docker Desktop 的 WSL</td><td>停止</td></tr>
+          <tr><td>GPU</td><td>RTX 5080，沒有計算行程</td></tr>
+          <tr><td>20261114 專家目錄</td><td>約 90 MB。機率圖目錄已經不在，遮罩和結果表還在</td></tr>
+          <tr><td>層級一 / 層級二目錄</td><td>約 68 MB / 135 MB</td></tr>
+          <tr><td>已刪、可重建</td><td><code>data/training_cache</code>、nnU-Net <code>nnUNetPlans_3d_fullres</code>、專家機率圖、Hugging Face 與 clef 快取</td></tr>
+        </tbody>
+      </table>
+      <p>層級一結果表記過專家機率圖約 69.5 GiB。那些體積在 11/21 清掉了。要重算融合或讓代理讀機率圖，需要再推論一次。checkpoint、驗證指標和遮罩還在。</p>
+      <p>Cursor 目前開啟的 <code>Downloads\segagent</code> 沒有 <code>experiments</code>，裡面的週待辦也還沒寫進 11 月中以後的結果。實驗與這份報告的依據在 WSL <code>/home/user/SegAgent</code>。</p>
+    </section>
+
+    <section id="left">
+      <h2>本週剩下的三天</h2>
+      <p>原訂週末驗收是：層級二規則與閾值已鎖定、代理能對小批次輸出合法 JSON、每次選擇都有輸入和理由代碼。這三項都還沒有。</p>
+      <ol>
+        <li>把 SegResNet 的 11/23 排程重新拉起來。現在只有等待日誌，沒有權重。</li>
+        <li>對已完成的 Swin-UNETR 與 nnU-Net v2 新 checkpoint 做全體積評估，第一階段才有辦法封版。</li>
+        <li>層級二先處理高分歧分支。消融顯示拿掉它之後，分數回到 0.3128。</li>
+        <li>代理初版仍是這週的目標。<code>level3.py</code> 還沒有決策流程，機率圖也要再產生才能當輸入。</li>
+        <li>CBAM 與 MHSA 還沒用 160 epoch 配方補測。對外引用分數時，用 <code>20261114-segformer-primary-v1</code> 這一輪。</li>
+      </ol>
+    </section>
+
+    <footer>
+      <p>出處：<code>docs/results/stage1.md</code>（2026-11-22）、<code>experiments/stage1/evaluation/20261031-stage1-validation-v1/stage1_results.md</code>、<code>experiments/stage2/evaluation/20261114-segformer-primary-v1/stage2_round1_results.md</code>、<code>experiments/stage3/level1/20261114-segformer-primary-v1/level1_results.md</code>、<code>experiments/stage3/level2/20261114-segformer-primary-v1/level2_results.md</code>、<code>docs/experiments.md</code>、<code>docs/todo/week07.md</code>。100 epoch 對照來自 <code>experiments/stage2/evaluation/20261101-attention-round1-v1/stage2_results.md</code> 與 <code>軍敏其中報告.txt</code>。</p>
+      <p><a href="index.html">回到週報目錄</a></p>
+    </footer>
+  </div>
+</body>
+</html>
