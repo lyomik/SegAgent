@@ -8,6 +8,7 @@
 - **任務：** 肺結節分割
 - **切分原則：** 以病人為單位建立訓練／驗證／測試切分，避免資料洩漏。
 - **已固定：** 納入條件、切分與共用影像見 [Stage1/Preprocess_Spec.md](Stage1/Preprocess_Spec.md)。日期與里程碑見 [Timeline.md](Timeline.md)。成績見 [results](results/)。
+- **第一階段現役模型（2026-12-09）：** nnU-Net、SegResNet、UNet++、Attention U-Net、V-Net。配方見 [Stage1/Training_Recipes.md](Stage1/Training_Recipes.md)。SegFormer、Swin-UNETR 與 PVTFormer 已退出。
 
 | 週次 | 日期 | 階段 | 詳細清單 | 狀態 |
 | ---: | --- | --- | --- | --- |

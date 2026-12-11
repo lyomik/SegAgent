@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "experiments/stage1/evaluation/20261031-stage1-validation-v1/segformer"
 WEEK03 = ROOT / "docs/todo/week03.md"
 WEEK04 = ROOT / "docs/todo/week04.md"
-STAGE2_PLAN = ROOT / "docs/results/stage2.md"
+STAGE2_PLAN = ROOT / "docs/archive/stage2_segformer.md"
 NAMES = ("baseline", "se", "cbam", "eca", "ca", "mhsa")
 DISPLAY = {
     "baseline": "SegFormer",

@@ -52,7 +52,7 @@
 <!-- stage2-final-results:start -->
 ## 五種注意力結果（自動產生）
 
-2026-11-01 舊配方：`experiments/stage2/evaluation/20261101-attention-round1-v1/stage2_results.md`。2026-11-14 新配方的 SE、ECA、CA 見 `experiments/stage2/evaluation/20261114-segformer-primary-v1/stage2_round1_results.md`，並已寫入 [第二階段成績](../results/stage2.md)。
+2026-11-01 舊配方：`experiments/stage2/evaluation/20261101-attention-round1-v1/stage2_results.md`。2026-11-14 新配方的 SE、ECA、CA 見 `experiments/stage2/evaluation/20261114-segformer-primary-v1/stage2_round1_results.md`，並寫在 [SegFormer 封存](../archive/stage2_segformer.md)。現役第二階段見 [第二階段成績](../results/stage2.md)。
 <!-- stage2-final-results:end -->
 
 <!-- stage3-expert-smoke:start -->

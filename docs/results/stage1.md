@@ -1,45 +1,23 @@
 # 第一階段成績
 
-排名用 [公開平測協議](../Stage1/Evaluation.md) 的結節中心 64³。全體積滑動視窗另記在後面，只供內部對照，不與協議的文獻表比較。實驗設計見 [第一階段計畫](../Stage1/Stage1_plan.md)。
+現役比較是 nnU-Net、SegResNet、UNet++、Attention U-Net、V-Net。訓練配方見 [第一階段計畫](../Stage1/Stage1_plan.md)。排名只看下面這一輪。2026-12-04 以前的候選、舊配方與全體積數字在 [封存](../archive/stage1_before_20261204.md)，不進入這次排名。
 
-## 公開平測協議成績
+## 這一輪：`val_select` 結節中心 64³
 
-更新日期：2026-12-02。驗證集 176 個結節，來自 133 例中的 90 例有結節案例。每個結節以實例遮罩質心為中心切 64³，越界補 0。三維模型整塊送入；二維模型逐張軸向 64×64 再堆回。標註是立方內的 50% 共識遮罩。nnU-Net 另套用 plans 的 CTNormalization。
+2026-12-05 的共用配方。佇列 `experiments/stage1/training_queue/20261205-nodule-recipe-v2` 依序訓練 nnU-Net、SegResNet、UNet++、Attention U-Net、V-Net。2026-12-09 起 PVTFormer 退出這一輪，改由文獻表上的 V-Net 接在四個三維模型之後；五個都吃整塊 64³。2026-12-11 以各 run 的 `best.pt` 評這 94 個結節。逐結節 CSV 在 `experiments/stage1/evaluation/20261211-nodule-recipe-val-select/`。
 
-Dice、HD95、ASD 先對結節計算再平均。± 是樣本標準差，單位 mm。預測為空時該結節 Dice 為 0，表面距離為無限。表中的 HD95 與 ASD 只平均有限值，括號是無限的結節數。有無限值時，表面門檻未過。
+排名集合是 `val_select`：50 例、94 個結節。每個結節以實例遮罩質心為中心切 64³，越界補 0。立方裡的目標只含該結節。五個模型都整塊送入。Dice、F1、AUC、HD95、ASD 先對結節計算再平均。± 是樣本標準差；HD95 與 ASD 的單位是 mm。預測為空時該結節 Dice 與 F1 為 0，表面距離為無限。表中的 HD95 與 ASD 只平均有限值，括號是無限的結節數。有無限值時，表面門檻未過。
 
-逐結節 CSV 在 `experiments/stage1/evaluation/20261202-nodule-protocol-v1/`。
+F1 是二元體素精確率與召回率的調和平均，與 Dice 使用同一組真陽、假陽、假陰，所以逐結節 F1 等於 Dice，平均與標準差也相同。AUC 是立方內前景 softmax 機率對該結節實例遮罩的 ROC AUC；94 個立方都同時有前景與背景，沒有未定義的 AUC。合格線仍是 Dice、HD95、ASD，F1 與 AUC 不改排名。
 
-| 模型 | Checkpoint | 結節數 | Dice ↑ | HD95 mm ↓ | ASD mm ↓ | 等級 |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| nnU-Net v2 | `nnUNetTrainer` fold 0 `checkpoint_final.pth`（epoch 1000） | 176 | 0.0000 ± 0.0000 | —（∞ 176） | —（∞ 176） | 未達合格 |
-| SegResNet | `20261123-segresnet-recipe-seed42/best.pt`（epoch 173） | 176 | 0.8230 ± 0.0992 | 4.35 ± 8.59 | 1.18 ± 2.55 | 未達合格 |
-| SegFormer | `20261111-segformer-recipe-seed42/best.pt`（epoch 98） | 176 | 0.1782 ± 0.2778 | 10.19 ± 11.39（∞ 109） | 3.87 ± 4.83（∞ 109） | 未達合格 |
-| Swin-UNETR | `20261119-swin_unetr-recipe-seed42/best.pt`（epoch 129） | 176 | 0.3905 ± 0.3776 | 7.85 ± 11.33（∞ 70） | 3.06 ± 6.06（∞ 70） | 未達合格 |
-| PVTFormer | `20261116-pvtformer-recipe-seed42/best.pt`（epoch 98） | 176 | 0.6537 ± 0.2499 | 7.91 ± 11.32（∞ 14） | 2.35 ± 3.87（∞ 14） | 未達合格 |
+合格線是 Dice ≥ 0.824、HD95 ≤ 4.21 mm、ASD ≤ 1.42 mm。未過線不進入排名。Dice 差距小於 0.010 時改看 HD95，再看 ASD。
 
-合格線是 Dice ≥ 0.824、HD95 ≤ 4.21 mm、ASD ≤ 1.42 mm，三條同時達到才過線。這五個 checkpoint 都未過線，因此不進入第一階段排名。
+| 模型            | Checkpoint                                     | 結節數 |            Dice ↑ |              F1 ↑ |             AUC ↑ |    HD95 mm ↓ |     ASD mm ↓ | 等級       |
+| --------------- | ---------------------------------------------- | -----: | ----------------: | ----------------: | ----------------: | ------------: | ------------: | ---------- |
+| nnU-Net         | `20261205-nnunet-nodule-recipe-seed42`         |     94 | 0.8468 ± 0.0571 | 0.8468 ± 0.0571 | 0.9937 ± 0.0158 | 1.31 ± 1.13 | 0.42 ± 0.20 | 合格       |
+| SegResNet       | `20261205-segresnet-nodule-recipe-seed42`      |     94 | 0.8359 ± 0.0655 | 0.8359 ± 0.0655 | 0.9927 ± 0.0169 | 1.30 ± 0.75 | 0.46 ± 0.25 | 合格       |
+| UNet++          | `20261205-unetpp-nodule-recipe-seed42`         |     94 | 0.8494 ± 0.0595 | 0.8494 ± 0.0595 | 0.9950 ± 0.0138 | 1.30 ± 0.75 | 0.42 ± 0.21 | 公開強基準 |
+| Attention U-Net | `20261205-attention-unet-nodule-recipe-seed42` |     94 | 0.8452 ± 0.0655 | 0.8452 ± 0.0655 | 0.9989 ± 0.0029 | 1.18 ± 0.41 | 0.41 ± 0.18 | 合格       |
+| V-Net           | `20261205-vnet-nodule-recipe-seed42`           |     94 | 0.8247 ± 0.0897 | 0.8247 ± 0.0897 | 0.9949 ± 0.0102 | 1.38 ± 0.95 | 0.48 ± 0.27 | 合格       |
 
-協議 Dice 最高的是 SegResNet，0.8230。ASD 1.18 mm 已低於 1.42 mm。Dice 距合格線 0.001，HD95 4.35 mm 高於 4.21 mm。這個 best 在 epoch 173；訓練於 epoch 204 暫停，配方長度是 250 epochs。
-
-nnU-Net v2 的 0.0000 與它自己的全體積驗證相同。`fold_0/validation/summary.json` 在 133 例上的前景 Dice 是 0，TP 與 FP 都是 0。結節中心 128³ 上，全解析度前景 logit 約 -18，argmax 沒有前景體素。五個深度監督頭裡，只有最粗的 8³ 頭有前景；推論用的全解析度頭沒有。1000 個 epoch 的 hard Dice 都是 0，loss 仍降到約 -0.3，`checkpoint_best.pth` 因此停在 epoch 0。表內用的是 epoch 1000 的 `checkpoint_final.pth`。
-
-SegFormer 的全體積預測若只裁到結節中心 64³，Dice 是 0.538。上表把 64×64 軸向切面送進模型，Dice 是 0.1782。二維模型的訓練分塊是 256²。
-
-## 全體積滑動視窗
-
-更新日期：2026-11-22。Dice 與 Sensitivity 是 90 個非空案例的平均 ± 標準差。HD95 只平均有限值，單位是 mm。Precision 與 Specificity 是全部 133 例。只有新配方且已做全體積評估的模型可以互相比較。
-
-| 模型 | Dice ↑ | Sensitivity ↑ | HD95 ↓ | Precision ↑ | Specificity ↑ | 備註 |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| nnU-Net v2 | 0.0042 ± 0.0169 | 0.0022 ± 0.0090 | 97.00 ± 73.08 | 0.1866 | 1.0000 | 舊配方 100 epochs 的全體積數字。新配方 1000 epochs 已於 2026-11-19 02:36 訓練完成，尚無本專案全體積評估 |
-| SegResNet | — | — | — | — | — | 正式配方在 epoch 204 暫停，best 在 epoch 173。尚無全體積評估 |
-| SegFormer | 0.2752 ± 0.2182 | 0.5027 ± 0.2646 | 174.16 ± 52.42 | 0.1576 | 0.9999 | 新配方 160 epochs，已完成。參數量 3,714,658 |
-| Swin-UNETR | 0.0480 ± 0.1056 | 0.1233 ± 0.2147 | 225.48 ± 49.65 | 0.0235 | 0.9997 | 舊配方全體積數字。新配方 250 epochs 已於 2026-11-20 22:47 完成，尚無全體積評估 |
-| PVTFormer | 0.1545 ± 0.1569 | 0.7564 ± 0.1634 | 183.24 ± 46.71 | 0.0671 | 0.9997 | 新配方 250 epochs，已完成。PVT v2 B3，參數量 45,512,770 |
-
-出處：`experiments/stage1/evaluation/20261031-stage1-validation-v1/stage1_results.md`。SegFormer 的新分數在 `experiments/stage1/evaluation/20261114-segformer-primary-v1/segformer/`，PVTFormer 在 `experiments/stage1/evaluation/20261116-nnunet-pvtformer-v1/pvtformer/`。
-
-**目前領先的全體積模型：** SegFormer MiT-B0（非空 Dice 0.2752）。PVTFormer 的 Sensitivity 較高（0.7564），Dice 較低。nnU-Net v2 與 Swin-UNETR 的新配方已訓練完成，還沒有全體積成績。SegResNet 停在 epoch 204。第一階段尚未封版。
-
-MedNeXt 已於 2026-11-22 退出現役清單。它的舊配方全體積非空 Dice 是 0.0521 ± 0.1257，不再進入排名。
+五個預測都非空，表面距離都有限，都過合格線。UNet++ 的 Dice、HD95、ASD 同時達到公開強基準。排名是 Attention U-Net、UNet++、nnU-Net、SegResNet、V-Net。UNet++ 0.8494、nnU-Net 0.8468、Attention U-Net 0.8452 的 Dice 差距小於 0.010，HD95 分別是 1.30、1.31、1.18 mm，所以 Attention U-Net 排第一，UNet++ 排在 nnU-Net 之前。nnU-Net 與 SegResNet 的 Dice 差 0.0109，SegResNet 排第四。V-Net 的 Dice 是 0.8247，排第五。

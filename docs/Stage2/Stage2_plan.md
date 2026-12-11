@@ -1,5 +1,11 @@
 # 第二階段：注意力模組比較
 
+2026-12-11 起，這一輪的固定骨幹是第一階段排名第一的 Attention U-Net。基準是 `20261205-attention-unet-nodule-recipe-seed42` 的 `best.pt`（epoch 191）。五個外加模組用同一套結節中心 64³ 配方從頭訓練，expert 0 沿用這顆基準權重。骨幹原有四個 Oktay 注意力閘；expert 0 帶著這些閘。SE、CBAM、ECA、CA、MHSA 另外接上，不取代閘。
+
+插入位置的名稱仍是 `encoder_stage_outputs_before_decode_head`。五張編碼特徵的通道是 16、32、64、128、256，對應 64³、32³、16³、8³、4³。下採樣讀編碼特徵本身。閘的跳躍讀該級外加模組的輸出。4³×256 沒有跳躍用途，模組接在轉置卷積之前，上採樣後的 8³×128 是 8³ 閘的閘門信號。`merge` 產生的節點不再加模組。UNet++、SegResNet 與 SegFormer 的權重不能套上來。接線與各級參數見 [五種注意力模組](Attention_Modules.md)。
+
+已轉向、不進入這次比較的輪次記在封存：同日的 [UNet++](../archive/stage2_unetpp_20261211.md)、2026-12-08 的 [SegResNet](../archive/segresnet_nodule_20261208.md)，以及更早的 [SegFormer](../archive/stage2_segformer.md)。
+
 ## 實驗目的
 
 第二階段以第一階段勝出的模型作為固定基準，分別加入五種注意力模組，比較不同注意力機制對分割表現的影響，並選出適合進入第三階段融合的模型版本。
@@ -14,9 +20,9 @@
 | CA | 通道＋空間注意力 | 同時保留通道關係與位置資訊 |
 | MHSA | 全域自注意力 | 建模長距離與全域空間關係 |
 
-另保留一組未加入注意力的基準模型作為對照組。
+另保留一組不加這五個模組的 Attention U-Net 作為對照。它仍含骨幹原有的 Oktay 閘。
 
-五個模組的計算、張量形狀與各級參數量見 [五種注意力模組](Attention_Modules.md)。同一份內容的排版版本是 [Attention_Modules.html](Attention_Modules.html)。
+五個模組的計算、張量形狀與各級參數量見 [五種注意力模組](Attention_Modules.md)。[Attention_Modules.html](Attention_Modules.html) 是 SegFormer 那一輪的排版，對應 [封存](../archive/attention_modules_segformer.md)。
 
 ## 實驗設計
 
@@ -38,7 +44,7 @@
 
 ## 第三階段專家模型選擇原則
 
-1. `expert 0` 固定為未加入注意力的基準模型。
+1. `expert 0` 固定為第一階段勝出的 Attention U-Net，含原有的 Oktay 閘，不含五個外加模組。
 2. 依驗證集的 Dice 與 Sensitivity，從五個注意力版本中選出三個互補且表現穩定的版本，作為 `expert 1`～`expert 3`。
 3. 若模型表現接近，優先考慮錯誤型態具有互補性者，而非只依單一平均分數排序。
 4. 專家模型組合確認後，不得依測試集結果更換成員或調整設定。

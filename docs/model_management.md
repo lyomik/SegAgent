@@ -1,34 +1,34 @@
 # 基準模型管理
 
-第一階段以 `configs/models/baselines.yaml` 作為基準模型的唯一正式清單。
-各模型的 YAML 檔負責架構與初始化設定；資料集建構和共用前處理則統一保留在
-`configs/dataset/lung_nodule.yaml`。
+現役比較以 [第一階段計畫](Stage1/Stage1_plan.md) 的五個模型為準。各模型的 YAML 負責架構與初始化；資料集建構和共用前處理統一放在 `configs/dataset/lung_nodule.yaml`。
 
-## 已註冊的基準模型
+## 現役模型
 
-| 固定代號 | 執行後端 | 輸入形式 | 初始化方式 |
-| --- | --- | --- | --- |
-| `nnunet` | nnU-Net v2 外部流程 | 3D | 完成資料規劃後從頭訓練 |
-| `segresnet` | MONAI SegResNet | 3D | 從頭訓練 |
-| `segformer` | Transformers MiT-B0 | 2D | 本機 ImageNet 編碼器權重 |
-| `swin_unetr` | MONAI Swin-UNETR | 3D | 本機自監督 3D CT 編碼器權重 |
-| `pvtformer` | timm PVT v2 B3 + PVTFormer 解碼器 | 2D | 本機 ImageNet-1K 編碼器權重 |
+| 固定代號 | 執行後端 | 輸入 | 初始化 | 程式 |
+| --- | --- | --- | --- | --- |
+| `nnunet` | 專案內的 PlainConvUNet。這一輪不用官方 `nnUNetTrainer` | 64³ | 從頭 | 已有轉接器。共用配方由 `scripts/train_nodule_recipe.py` 在行程內建構 |
+| `segresnet` | MONAI SegResNet | 64³ | 從頭 | 已有 |
+| `unetpp` | MONAI `BasicUNetPlusPlus` | 64³ | 從頭 | 已有 |
+| `attention_unet` | MONAI `AttentionUnet` | 64³ | 從頭 | 已有 |
+| `vnet` | MONAI `VNet` | 64³ | 從頭 | 2026-12-09 建入。PReLU，卷積核 5，dropout 關掉 |
 
-每個模型都接收單通道 CT，並輸出背景與結節兩個類別的 logits。SegFormer
-會在模型內部複製灰階通道，以保留預訓練的三通道分塊嵌入層。PVTFormer
-同樣在轉接器內把單通道 CT 複製成三通道，並把邊長補到 16 的倍數後再裁回。
-這屬於模型轉接器操作，不是共用的強度前處理。
+五個模型都接收單通道 CT、整塊 64³，並輸出背景與結節兩個類別的 logits。
 
-UNETR 已於 2026-11-11 退出現役清單。`configs/models/unetr.yaml` 與對應轉接器
-只保留已完成實驗的紀錄，不再參與後續基準比較。
+`configs/models/baselines.yaml` 註冊現役的 `nnunet`、`segresnet`、`unetpp`、`attention_unet`、`vnet`，並保留已退出的 `segformer`、`swin_unetr`、`pvtformer`。這三個退出項的 `enabled` 仍是 true，`scripts/smoke_test_models.py` 會一併載入。現役比較以 [第一階段計畫](Stage1/Stage1_plan.md) 的五個模型為準。
 
-MedNeXt 已於 2026-11-22 退出現役清單，由 SegResNet 取代。SegResNet 取自
-[Evaluation.md](Stage1/Evaluation.md) 同一協議文獻表（Dice 0.843），輸入為結節尺度的
-64³，沒有深度監督。`configs/models/mednext.yaml` 與對應轉接器只保留已完成實驗的紀錄。
+## 已退出、設定檔仍留著
+
+| 固定代號 | 退出日期 | 設定檔 |
+| --- | --- | --- |
+| `unetr` | 2026-11-11 | `configs/models/unetr.yaml` |
+| `mednext` | 2026-11-22 | `configs/models/mednext.yaml` |
+| `segformer` | 2026-12-04 | `configs/models/segformer.yaml` |
+| `swin_unetr` | 2026-12-04 | `configs/models/swin_unetr.yaml` |
+| `pvtformer` | 2026-12-09 | `configs/models/pvtformer.yaml` |
 
 ## 設定歸屬
 
-- `configs/models/baselines.yaml`：模型成員、固定代號與任務輸出契約。
+- `configs/models/baselines.yaml`：程式目前載入的註冊表。現役五個模型以 [第一階段計畫](Stage1/Stage1_plan.md) 為準。
 - `configs/models/<name>.yaml`：執行後端、架構、初始化與檢查點政策。
 - `configs/dataset/lung_nodule.yaml`：標準資料集建構與所有共用前處理。
 - `experiments/stage1/<model>/<run_id>/`：鎖定的設定快照、日誌、指標與預測。
@@ -57,5 +57,4 @@ nnU-Net 資料集代號暫時未決定。模型冒煙測試和正式訓練前，
 `--runtime --strict` 作為檢查關卡。資料相依的數值只能在完成清洗後資料的
 間距、尺寸分布與 GPU 記憶體測試後鎖定。
 
-nnU-Net 維持獨立的外部流程，因為它必須先對匯出的標準資料集擷取特徵並進行
-實驗規劃。其餘四個模型則由各自的轉接器在程式內建構。
+這一輪的 nnU-Net 由專案內轉接器建構，與另外四個模型使用同一套訓練配方。官方 `nnUNetv2_train` 只留在已完成的 128³ 實驗紀錄裡。

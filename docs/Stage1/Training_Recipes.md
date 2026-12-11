@@ -1,61 +1,56 @@
-# 第一階段各模型訓練配方
+# 第一階段訓練配方
 
-日期：2026-11-11。硬體：單張 NVIDIA GeForce RTX 5080（16 GB）。
+日期：2026-12-04。五個現役模型共用這一節。模型名單與為什麼這樣選，見 [第一階段計畫](Stage1_plan.md)。
 
-資料切分、標註、共用前處理與最後的全體積評估固定。下面只改各模型自己的優化器、學習率、週期、批次、分塊與損失。訓練中的 checkpoint 仍用正樣本 patch Dice 挑選，因為每個 epoch 做完整 133 例全體積驗證會把五個模型的佇列拉長數倍；正式排名改以全體積推論為準。
+出處是 Gu 等人，*ShapeField-lung*，npj Digital Medicine，2025-11-27。論文寫明整張表共用結節中心 64³ 的前處理，並在實作細節寫：所有模型用 Adam、學習率 \(1\times10^{-4}\)、\(\beta_1=0.9\)、\(\beta_2=0.999\)、沒有 weight decay，每 50 個 epoch 學習率減半，batch 為 2，訓練 300 個 epoch。
 
-舊的共用配方是 AdamW、學習率 1e-4、100 epochs、每 epoch 128 步、batch 1、只有翻轉。那組設定留在 `configs/experiments/stage1/baseline_training.yaml`，各模型 YAML 的 `training` 會覆寫它。
+論文沒有寫每個 epoch 有幾步、基準模型的損失、以及強度縮放、gamma、彈性變形的數值範圍。下表把這些空缺鎖成一套，五個模型用同一套。
 
-## 對照
+## 共用配方
 
-| 模型 | 優化器 | 學習率排程 | Epochs × steps | Batch | 分塊 | 損失 |
-| --- | --- | --- | --- | ---: | --- | --- |
-| nnU-Net v2 | SGD，動量 0.99，weight decay 3e-5 | poly，指數 0.9，初始學習率 0.01 | 1000 × 250 | 2 | 128³ | nnU-Net 的 Dice+CE 與深度監督 |
-| SegResNet | AdamW，weight decay 1e-5 | cosine，無暖身，初始學習率 1e-4 | 250 × 200 | 2 | 64³ | CE+Dice |
-| SegFormer MiT-B0 | AdamW，weight decay 0.01 | poly，指數 1.0，初始學習率 6e-5 | 160 × 250 | 16 | 256² | CE+Dice |
-| Swin-UNETR | AdamW，weight decay 1e-5 | cosine，前 10 個 epoch 暖身，初始學習率 1e-4 | 250 × 200 | 1，累積 2 步，有效 batch 2 | 128³ | CE+Dice |
-| PVTFormer | Adam，weight decay 0 | poly，指數 0.9，初始學習率 1e-4 | 250 × 160 | 8，累積 2 步，有效 batch 16 | 256² | CE+Dice |
+硬體仍是單張 NVIDIA GeForce RTX 5080（16 GB）。種子是 42。
 
-正樣本 patch 機率維持 0.8，資料增強維持隨機翻轉。種子是 42。
+| 項目 | 值 | 依據 |
+| --- | --- | --- |
+| 樣本 | 單一結節實例遮罩的質心，切 64³，越界補 0。鄰近結節不算進這顆的標註 | 論文的單結節立方；實例遮罩避免把鄰近結節併進目標 |
+| 一個 epoch | 訓練集每個結節恰好一個立方 | 論文寫 300 epochs，沒寫步數；以此定義一輪 |
+| Epochs | 300，不提早停止 | 論文 |
+| 優化器 | Adam，\(\beta_1=0.9\)，\(\beta_2=0.999\)，weight decay 0 | 論文 |
+| 學習率 | 初始 \(1\times10^{-4}\)，每 50 epoch 乘 0.5 | 論文 |
+| Batch | 2 | 論文 |
+| 損失 | Dice 與交叉熵各 0.5。沒有深度監督 | 論文沒寫基準模型的損失；五個模型鎖成這組 |
+| 輸入強度 | 增強之後，用訓練集立方的均值與標準差做零均值單位方差。統計一次算好，驗證與測試沿用 | 論文寫零均值單位方差。磁碟上的 NIfTI 仍是 0～1。先做 z-score 再以 0 填充，會把空氣填成約 -500 HU |
+| 選模 | 每個 epoch 用 `val_select` 結節的 Dice。保留最好的權重，並另存最後一個 epoch。`val_meta` 只記錄、不選模 | 排名指標與論文的固定週期。`val_meta` 留給第三階段 |
 
-## 各模型為什麼這樣設
+五個現役模型都把整塊 64³ 送入，並從頭訓練。2026-12-09 起這一輪沒有二維模型。PVTFormer 的軸向 64×64 路徑仍留在程式裡，不再排進這一輪。
 
-### nnU-Net v2
+nnU-Net 不再呼叫官方 `nnUNetTrainer`，也不使用 plans 裡的 CTNormalization、SGD、poly 排程、128³ 與 1000 epochs。
 
-使用官方預設 `nnUNetTrainer`，不再用只跑 100 epochs 的 `nnUNetTrainer_100epochs`。這組資料已經規劃完成：`3d_fullres`、分塊 128×128×128、batch 2、間距 1 mm。優化器、增強、深度監督與 1000 epochs 都由 nnU-Net 自己決定。
+## 資料增強
 
-送進 nnU-Net 的影像仍是共用前處理後的 NIfTI。nnU-Net 在自己的流程裡會再做 CT 正規化；plans 裡的間距已是 1 mm，與共用前處理的目標間距一致。
+幾何與強度增強做在 0～1 立方上，零均值單位方差接在後面。填充值 0 就是空氣。翻轉、強度、gamma、彈性的觸發機率，以及後三項的範圍，論文只點了名稱。質心平移是本專案加的，只用在訓練。
 
-### SegResNet
+| 增強 | 設定 | 依據 |
+| --- | --- | --- |
+| 旋轉 | 三個軸各自在 \(\pm 15^\circ\) 內均勻抽取，每個樣本都做 | 論文寫 \(\pm 15^\circ\) |
+| 質心平移 | 訓練時每個軸在 \(\pm 6\) 體素內均勻抽取。評估與測試不平移 | 避免模型把立方正中心當成結節。1 mm 間距下即 \(\pm 6\) mm |
+| 翻轉 | x、y、z 三軸各自機率 0.5 | 論文點名三個解剖平面 |
+| 強度縮放 | 乘上 \([0.9, 1.1]\)，機率 0.5 | 範圍由本專案鎖定 |
+| Gamma | 指數取 \([0.7, 1.5]\)，機率 0.5 | 範圍由本專案鎖定 |
+| 彈性變形 | MONAI `Rand3DElastic`，機率 0.2。`sigma_range=(5, 8)`，`magnitude_range=(0, 50)`，以體素計 | 論文點名 B-spline 彈性變形；數值由本專案鎖定 |
 
-沿用 MONAI SegResNet 的殘差編碼與相加跳躍，起始通道 32，四級編碼塊數 1、2、2、4。沒有 VAE，也沒有深度監督。輸入是文獻表的 64³。AdamW、學習率 1e-4、weight decay 1e-5、cosine 排程，沒有暖身。batch 2 直接放入，不累積梯度。250 epochs、每 epoch 200 步，與其他單卡三維模型的長度相同。
+這組範圍寫進每次 run 的設定快照。要改範圍時五個模型一起改，並使用新的 `run_id`。
 
-MedNeXt-S 的舊配方（AdamW、學習率 1e-3、128³、深度監督、batch 1 再累積 2 步）留在 `configs/models/mednext.yaml`，不再訓練。
+## 和舊跑次的差別
 
-### SegFormer MiT-B0
+2026-12-04 以前的權重不進入新排名。當時各模型的優化器、分塊與損失都不同，紀錄如下。
 
-SegFormer 在 ADE20K 使用 AdamW、學習率 6e-5、weight decay 0.01、poly 排程。編碼器維持 ImageNet 預訓練。論文損失是交叉熵；肺結節體素很少，這裡改成 CE 與 Dice 各 0.5，避免預測整片背景。256²、batch 16 在這張卡上約 1.2 GB。
+| 模型 | 當時的訓練 | 現況 |
+| --- | --- | --- |
+| nnU-Net v2 | 官方 `nnUNetTrainer`：SGD、poly、1000×250、batch 2、128³、深度監督 | 全體積驗證 Dice 0。這一輪改走上表 |
+| SegResNet | AdamW、weight decay \(1\times10^{-5}\)、cosine、250×200、batch 2、64³、只有翻轉、80% 隨機正樣本、輸入維持 0～1 | 驗證 Dice 0.823，停在 epoch 204。這一輪重訓 |
+| SegFormer | AdamW、256² | 退出這一輪 |
+| Swin-UNETR | AdamW、128³ | 退出這一輪 |
+| PVTFormer | Adam、論文自己的 256² 與有效 batch 16 | 2026-12-09 退出這一輪，由 V-Net 取代，不重跑 |
 
-### Swin-UNETR
-
-沿用 MONAI 對 Swin-UNETR 的 AdamW、學習率 1e-4、weight decay 1e-5，以及 cosine 與暖身。編碼器載入既有的 3D CT 自監督權重。分塊從 64³ 提高到 128³（約 6.6 GB），讓感受野接近 nnU-Net 的規劃。batch 2 不再往上加，改以梯度累積湊有效 batch 2。
-
-### PVTFormer
-
-論文使用 Adam、學習率 1e-4、batch 16、BCE+Dice，輸入 256²，編碼器是 ImageNet 的 PVT v2 B3。兩類 logits 下的 CE+Dice 對應這個 BCE+Dice。batch 8 約 4.4 GB，再累積 2 步，有效 batch 是論文的 16。論文寫 500 epochs；這次先跑 250 epochs，讓它和其他四個模型排在同一條單卡佇列裡。
-
-## 這次執行
-
-2026-11-14 的 SegFormer 主線與 2026-11-17 的 PVTFormer 全體積評估已完成。分數見 [第一階段成績](../results/stage1.md)。
-
-nnU-Net 用官方 `nnUNetTrainer`（1000 epochs、`3d_fullres`、128³、batch 2）。2026-10-31 的 `nnUNetTrainer_100epochs` 留在原目錄，不覆寫。PVTFormer 用上面的配方：PVT v2 B3、250 epochs、每 epoch 160 steps、batch 8 再累積 2 步。論文的 500 epochs 這次不跑。
-
-2026-11-16 21:58，nnU-Net 在 epoch 51 被 CUDA context 中斷（`CUDA_ERROR_UNKNOWN`，行程結束碼 -6），`checkpoint_latest.pth` 停在 epoch 50。續跑時資料增強程序數改為 4，每 5 個 epoch 覆寫 checkpoint，CUDA 中斷後最多再試 30 次。2026-11-18 的排程接上這個 checkpoint，並於 2026-11-19 02:36 跑完 1000 epochs。Swin-UNETR 新配方於 2026-11-20 22:47 跑完 250 epochs。這兩次都還沒有本專案的全體積評估。
-
-SegResNet 使用上面的配方，run id 是 `20261123-segresnet-recipe-seed42`。啟動時間是 2026-11-23 05:52（UTC+8），腳本是 `scripts/launch_segresnet_20261123.sh`。MedNeXt 不再訓練。
-
-```bash
-python scripts/run_nnunet_pvtformer.py
-```
-
-紀錄在 `experiments/stage1/training_queue/20261116-nnunet-pvtformer-v1/`。SegFormer 主線的紀錄仍在 `experiments/stage1/training_queue/20261114-segformer-primary-v1/`。數字彙總見 [第一階段成績](../results/stage1.md)。
+舊配方的逐項說明曾寫在本檔 2026-11-11 的版本。對應分數見 [封存](../archive/stage1_before_20261204.md)。這一輪的分數在 [第一階段成績](../results/stage1.md)。

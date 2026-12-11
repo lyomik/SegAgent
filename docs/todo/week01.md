@@ -67,6 +67,6 @@
 - nnU-Net smoke 使用 nnU-Net v2 相依套件的 compact 3D PlainConvUNet，並驗證外部訓練命令可解析；正式訓練前仍須匯出 Dataset501 並執行 fingerprint／planning。
 - 2026-10-26：MedNeXt development run 已在 GPU 上啟動並持續保存 `best.pt`／`last.pt`；此 run 明確標記為 7 例資料、`formal_dataset_complete: false`，不納入正式模型比較。
 - 完整建構共納入 886 例，另有 2 例因標註引用所選 CT series 以外的 SOP UID 而留下可追蹤排除紀錄。全量前處理與後續訓練已經執行。
-- `20261026-stage1-all-baselines-v1` 的舊配方已跑完。2026-11-11 起 UNETR 退出，改為 PVTFormer，並改用各模型自己的訓練配方。2026-11-22 起 MedNeXt 退出，現役三維殘差候選是 SegResNet。現行清單見 [基準模型管理](../model_management.md)，數字見 [第一階段成績](../results/stage1.md)。
+- `20261026-stage1-all-baselines-v1` 的舊配方已跑完。2026-11-11 起 UNETR 退出，改為 PVTFormer。2026-11-22 起 MedNeXt 退出。2026-12-04 當天的候選含 PVTFormer；2026-12-09 起第五個模型是 V-Net，見 [第一階段計畫](../Stage1/Stage1_plan.md)。本週勾選紀錄的是當時的五個模型，不改寫。
 - 本週清單仍有一項未勾：全量類別比例的書面盤點。
 

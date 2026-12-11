@@ -231,8 +231,8 @@
     <header class="hero">
       <p class="kicker">SEGAGENT · STAGE 2</p>
       <h1>五種注意力模組</h1>
-      <p class="lede">SE、CBAM、ECA、CA 與 MHSA 接在同一個 SegFormer MiT-B0 上。差別在於每個模組向特徵圖問的問題不同：只調通道、再補一張空間圖、只看相鄰通道、把行列分開編碼，或讓每個位置直接看整張切面。</p>
-      <p class="note">數字來自分程式 <span class="path">src/segagent/attention/</span> 與 MiT-B0 的四級通道 32、64、160、256。訓練分塊 256×256。分割成績見 <a href="../results/stage2.md">第二階段成績</a>，Markdown 原文是 <a href="Attention_Modules.md">Attention_Modules.md</a>。</p>
+      <p class="lede">本頁是已封存的 SegFormer MiT-B0 接法：SE、CBAM、ECA、CA 與 MHSA 接在四個 stage 輸出上。差別在於每個模組向特徵圖問的問題不同：只調通道、再補一張空間圖、只看相鄰通道、把行列分開編碼，或讓每個位置直接看整張切面。現役骨幹是 Attention U-Net，三維接法不在這頁。</p>
+      <p class="note">數字來自分程式 <span class="path">src/segagent/attention/</span> 與 MiT-B0 的四級通道 32、64、160、256。訓練分塊 256×256。這輪成績見 <a href="../archive/stage2_segformer.md">SegFormer 封存</a>，Markdown 原文是 <a href="../archive/attention_modules_segformer.md">attention_modules_segformer.md</a>。現役接法見 <a href="Attention_Modules.md">Attention_Modules.md</a>。</p>
     </header>
 
     <section id="place">
@@ -521,7 +521,7 @@
         <li>Hou, Zhou, and Feng. Coordinate Attention for Efficient Mobile Network Design. CVPR, 2021.</li>
         <li>Vaswani et al. Attention Is All You Need. NeurIPS, 2017.</li>
       </ul>
-      <p>骨幹是 Xie 等人 NeurIPS 2021 的 SegFormer MiT-B0。編碼器層數與縮減比見 <a href="../Stage1/Architectures.md">Architectures.md</a>。</p>
+      <p>骨幹是 Xie 等人 NeurIPS 2021 的 SegFormer MiT-B0。編碼器層數與縮減比見 <a href="../archive/architectures_exited.md">已退出的結構</a>。</p>
     </section>
   </main>
 </div>

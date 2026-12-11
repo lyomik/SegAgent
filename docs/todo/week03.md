@@ -62,5 +62,5 @@
 
 完整結果：`experiments/stage2/evaluation/20261101-attention-round1-v1/stage2_round1_results.md`。
 
-這段是 2026-11-01 舊配方。SE、ECA、CA 已於 2026-11-14 用新配方重跑，現行數字見 [第二階段成績](../results/stage2.md)。CBAM 尚未重跑，上表的 0.1376 仍是它僅有的全體積成績。
+這段是 2026-11-01 舊配方。SE、ECA、CA 已於 2026-11-14 用新配方重跑，該輪數字在 [SegFormer 封存](../archive/stage2_segformer.md)。CBAM 尚未重跑，上表的 0.1376 仍是它僅有的全體積成績。現役第二階段骨幹已改為 Attention U-Net，見 [第二階段成績](../results/stage2.md)。
 <!-- stage2-round1-results:end -->

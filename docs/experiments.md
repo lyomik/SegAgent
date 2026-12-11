@@ -17,6 +17,17 @@
 
 每個資料實驗目錄固定包含 `run.json`、`logs/`、`reports/` 與 `artifacts/`。每次執行使用新的 `run_id`，避免覆寫先前結果。
 
+2026-12-09 起，第一階段現役模型是 nnU-Net、SegResNet、UNet++、Attention U-Net、V-Net，見 [第一階段計畫](Stage1/Stage1_plan.md)。
+
+## 這一輪
+
+| run_id | 類型 | 狀態 | 主要結果 |
+| --- | --- | --- | --- |
+| `20261205-nodule-recipe-v2` | 第一階段共用配方佇列 | 完成 | 五個模型各 300 epochs。`best.pt` 的結節評分在 `experiments/stage1/evaluation/20261211-nodule-recipe-val-select/`，表在 [第一階段成績](results/stage1.md) |
+| `20261211-unetpp-nodule-recipe-v1` | 第二階段 UNet++ 注意力 | 已轉向 | 2026-12-11 15:48 啟動。骨幹改為 Attention U-Net 後，這條佇列不進入比較，紀錄在 [封存](archive/stage2_unetpp_20261211.md) |
+
+下表是 2026-12-09 以前的執行紀錄，列裡的模型名稱維持當時的候選。
+
 ## 第一階段資料執行紀錄
 
 | run_id | 類型 | 狀態 | 主要結果 |

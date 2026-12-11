@@ -6,14 +6,11 @@
 
 ## 專家模型組成
 
-| 專家模型 | 模型配置 |
-| --- | --- |
-| expert 0 | SegFormer MiT-B0 基準 |
-| expert 1 | 基準模型＋SE |
-| expert 2 | 基準模型＋ECA |
-| expert 3 | 基準模型＋CA |
+2026-12-11 起，expert 0 固定為第一階段勝出的 Attention U-Net，含原有的 Oktay 閘，不含五個外加模組。expert 1 到 expert 3 從 SE、CBAM、ECA、CA、MHSA 裡選，規則與 [第二階段計畫](../Stage2/Stage2_plan.md) 相同：看 `val_select` 的 Dice 與 Sensitivity，分數接近時留錯誤型態互補的版本。權重只用 `val_meta`。五個外加模組還沒訓練完，專家名單尚未鎖定。
 
 四個專家使用相同的資料切分、類別定義、輸入格式與輸出空間。
+
+2026-12-08 曾把 expert 0 寫成舊配方 SegResNet；更早一輪是 SegFormer，入選 SE、ECA、CA。那兩輪的組成與成績已封存，不沿用。見 [SegResNet](../archive/segresnet_nodule_20261208.md) 與 [SegFormer 層級一](../archive/stage3_segformer_level1.md)。
 
 ## 固定融合方法
 
@@ -40,7 +37,7 @@ p_{ensemble}(x)=\sum_{i=1}^{N}w_i p_i(x), \qquad
 w_i \ge 0, \qquad \sum_{i=1}^{N}w_i=1
 $$
 
-權重只能使用訓練／驗證資料決定，不得根據測試集調整。
+權重只能使用 `val_meta` 決定，不得用 `val_select` 或測試集調整。`val_select` 已經用來挑 checkpoint 與骨幹。硬投票的平手優先序預設是 expert 0，也就是未加這五個外加模組的 Attention U-Net。
 
 ## 評估方式
 

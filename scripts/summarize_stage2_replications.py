@@ -18,7 +18,7 @@ ATTENTIONS = ("se", "eca", "ca")
 SEEDS = (42, 43, 44)
 BASELINE_CSV = ROOT / "experiments/stage1/evaluation/20261031-stage1-validation-v1/segformer/evaluation/case_metrics.csv"
 WEEK04 = ROOT / "docs/todo/week04.md"
-STAGE2_PLAN = ROOT / "docs/results/stage2.md"
+STAGE2_PLAN = ROOT / "docs/archive/stage2_segformer.md"
 
 
 def evaluation_csv(root: Path, attention: str, seed: int) -> Path:
